@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>智能货位优化系统 · 完整设计方案</title>
+  <!-- KaTeX for LaTeX rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <!-- Mermaid -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>mermaid.initialize({ startOnLoad: true, theme: 'base', securityLevel: 'loose' });</script>
+  <style>
+    * { box-sizing: border-box; margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif; }
+    body { background: #f5f7fc; color: #0b1c33; line-height: 1.5; padding: 30px 24px; max-width: 1400px; margin: 0 auto; }
+    .doc-container { background: white; border-radius: 24px; box-shadow: 0 20px 35px -8px rgba(0,0,0,0.08); padding: 40px 48px; }
+    h1 { font-size: 2.5rem; font-weight: 600; letter-spacing: -0.02em; border-left: 6px solid #2563eb; padding-left: 24px; margin-top: 0; margin-bottom: 8px; color: #0f172a; }
+    .subtitle { font-size: 1.1rem; color: #475569; margin-bottom: 32px; margin-left: 30px; }
+    h2 { font-size: 1.8rem; font-weight: 600; margin-top: 40px; margin-bottom: 20px; padding-bottom: 8px; border-bottom: 2px solid #e2e8f0; }
+    h3 { font-size: 1.4rem; font-weight: 600; margin-top: 36px; margin-bottom: 18px; color: #1e293b; }
+    h4 { font-weight: 600; font-size: 1.2rem; margin: 28px 0 12px; color: #334155; }
+    .badge { background: #e6edfb; color: #1e4bd2; font-weight: 500; padding: 2px 12px; border-radius: 30px; font-size: 0.8rem; display: inline-block; margin-right: 8px; }
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; margin: 24px 0; }
+    .card { background: #f8fafc; border-radius: 18px; padding: 22px; border: 1px solid #e9eef4; box-shadow: 0 4px 6px -2px rgba(0,0,0,0.02); }
+    .page-mock { background: #ffffff; border-radius: 16px; box-shadow: 0 6px 14px rgba(0,0,0,0.03), 0 2px 4px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; padding: 20px; margin: 24px 0; }
+    .mock-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #dee5ed; padding-bottom: 12px; margin-bottom: 16px; font-weight: 500; color: #334155; }
+    .btn-ghost { background: white; border: 1px solid #cbd5e1; border-radius: 30px; padding: 6px 16px; font-size: 0.85rem; color: #1e293b; cursor: default; display: inline-block; margin-right: 8px; }
+    .btn-primary { background: #2563eb; color: white; border: none; border-radius: 30px; padding: 6px 18px; font-size: 0.85rem; cursor: default; }
+    .table-desc { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 0.95rem; }
+    .table-desc th { background: #f1f5f9; padding: 12px 16px; text-align: left; font-weight: 600; border-bottom: 2px solid #cbd5e1; }
+    .table-desc td { padding: 12px 16px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+    .formula-box { background: #f1f5f9; padding: 18px 24px; border-radius: 20px; margin: 24px 0; border-left: 6px solid #2563eb; }
+    .explain { margin-top: 14px; color: #1e293b; background: #ffffffd6; padding: 14px 18px; border-radius: 14px; font-size: 0.95rem; }
+    .mermaid { text-align: center; background: #fafcff; padding: 20px; border-radius: 20px; margin: 24px 0; }
+    .kpi-row { display: flex; gap: 16px; flex-wrap: wrap; }
+    .kpi-item { background: #f1f5f9; border-radius: 14px; padding: 16px 22px; flex: 1 1 160px; }
+    .code-block { background: #0b1120; color: #e2e8f0; padding: 18px; border-radius: 14px; font-family: 'SF Mono', 'Menlo', monospace; font-size: 0.9rem; overflow-x: auto; }
+    .two-column { display: grid; grid-template-columns: 1fr 2fr; gap: 20px; }
+    .menu-tree { background: #f1f5f9; padding: 16px 24px; border-radius: 20px; font-family: monospace; margin-bottom: 28px; }
+    .tag-override { background: #fef3c7; color: #92400e; font-size: 0.7rem; padding: 2px 8px; border-radius: 30px; margin-left: 8px; }
+    hr { margin: 40px 0; border: none; border-top: 1px dashed #cbd5e1; }
+    @media (max-width: 700px) { .doc-container { padding: 24px 18px; } h1 { font-size: 1.9rem; } .two-column { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div class="doc-container">
+  <h1>📦 智能货位优化系统 (Slotting Optimization)</h1>
+  <div class="subtitle">完整设计方案 · 面向北美WMS · 支持人工干预与自动化闭环</div>
+  <div style="display: flex; gap: 8px; margin-bottom: 16px; margin-left: 30px;">
+    <span class="badge">📋 文档状态：正式发布</span>
+    <span class="badge">⚡ 可配置 · 可观测 · 可干预 · 可投产</span>
+  </div>
+
+  <!-- 概述 -->
+  <h2>1. 概述</h2>
+  <p>本系统为北美仓库管理系统构建完整的智能货位优化能力，涵盖商品与库位价值量化、匹配策略配置、入库上架推荐、补货触发、健康监控及移位任务闭环。系统支持人工覆盖分值、固定指派以及可视化的等级匹配规则，确保算法结果与运营经验高效协同。整体分为三个独立上线的 Phase，各阶段均可独立验证价值。</p>
+  <div class="card-grid">
+    <div class="card"><strong>🔹 Phase 1 · 基础配置与模型引擎</strong><br>商品热度配置、库位价值配置、货位匹配策略配置、Slotting计算中心、计算历史与影响分析。</div>
+    <div class="card"><strong>🔸 Phase 2 · 执行层逻辑</strong><br>上架推荐 API、补货触发逻辑，复用已有策略配置界面，遵循匹配规则及人工指派。</div>
+    <div class="card"><strong>🔹 Phase 3 · 闭环监控与健康度管理</strong><br>统一健康看板、热力图、重整建议工作台、移位任务看板，支持人工发起移位。</div>
+  </div>
+
+  <h2>2. 菜单结构与整体架构</h2>
+  <div class="menu-tree">
+    Slotting 策略中心<br/>
+    ├── 商品热度配置 <span style="color:#2563eb;">(含人工覆盖)</span><br/>
+    ├── 库位价值配置 <span style="color:#2563eb;">(含人工覆盖)</span><br/>
+    ├── 货位匹配策略配置<br/>
+    ├── Slotting 计算中心<br/>
+    └── 计算历史与影响分析
+  </div>
+  <p>Phase 2 与 Phase 3 菜单沿用现有 WMS 结构，仅扩展 API 与看板联动。</p>
+
+  <!-- PHASE 1 详细设计 -->
+  <h2>3. Phase 1：配置、计算与人工干预</h2>
+
+  <!-- 3.1 商品热度配置 -->
+  <h3>3.1 页面：商品热度配置</h3>
+  <div class="page-mock">
+    <div class="mock-header"><span>📊 商品综合热度 · 生效版本 v2026.04.15-02</span><span><span class="btn-ghost">⏲️ 上次计算: 2026-04-15 02:00</span><span class="btn-ghost">⚡ 手动触发重算</span><span class="btn-ghost">⏰ 定时设置</span></span></div>
+    <div style="display:flex; gap:20px;">
+      <div style="width:220px; border-right:1px solid #e2e8f0; padding-right:16px;">
+        <div><strong>筛选</strong></div>
+        <select style="width:100%; padding:6px; margin-top:8px;"><option>全部仓库</option></select>
+        <select style="width:100%; padding:6px; margin-top:8px;"><option>拣货区</option></select>
+        <input placeholder="品类 / 品牌 / 标签" style="width:100%; padding:6px; margin-top:8px;">
+      </div>
+      <div style="flex:1;">
+        <table style="width:100%; border-collapse:collapse; font-size:0.9rem;">
+          <tr><th>SKU</th><th>描述</th><th>流速分</th><th>VEN</th><th>预测拣货量</th><th>W_item</th><th>趋势</th><th>覆盖</th></tr>
+          <tr><td>SKU-2381</td><td>运动水壶 500ml</td><td>92 (A)</td><td>Vital</td><td>1240</td><td>88.4</td><td>📈</td><td>-</td></tr>
+          <tr><td>SKU-4502</td><td>笔记本 A5</td><td>45 (B)</td><td>Essential</td><td>320</td><td>52.1</td><td>📉</td><td>-</td></tr>
+          <tr><td>SKU-9991</td><td>急救包</td><td>30 (C)</td><td>Vital</td><td>50</td><td><span style="background:#fef3c7;">75.0 👤</span></td><td>—</td><td>人工</td></tr>
+        </table>
+      </div>
+      <div style="width:280px; background:#f9f9fc; border-radius:14px; padding:16px;">
+        <div><strong>权重调节</strong> <span style="float:right;">α+β+γ=1</span></div>
+        <div>流速历史 α <input type="range" value="0.6"> 0.6</div>
+        <div>预测趋势 β <input type="range" value="0.3"> 0.3</div>
+        <div>关键性 γ <input type="range" value="0.1"> 0.1</div>
+        <div style="margin-top:12px;"><span class="btn-ghost" style="background:#eef2ff;">💾 保存为模板</span></div>
+        <div style="margin-top:20px; border-top:1px dashed #ccc; padding-top:16px;">
+          <div><strong>✏️ 人工覆盖 (选中SKU)</strong></div>
+          <input placeholder="固定 W_item 分值 (0-100)" style="width:100%; padding:6px; margin-top:6px;">
+          <input placeholder="覆盖原因 (必填)" style="width:100%; padding:6px; margin-top:6px;">
+          <button class="btn-primary" style="margin-top:10px; width:100%;">保存覆盖</button>
+          <button class="btn-ghost" style="margin-top:6px; width:100%;">↩️ 恢复自动计算</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <table class="table-desc">
+    <tr><th>区域</th><th>组件</th><th>功能与交互描述</th></tr>
+    <tr><td>顶部栏</td><td>版本标签、上次计算时间、手动触发、定时设置</td><td>显示当前生效版本；支持手动触发异步重算任务，可配置定时cron表达式。</td></tr>
+    <tr><td>左侧过滤</td><td>仓库、库区、品类、品牌、自定义标签</td><td>多条件筛选 SKU 列表，支持模糊搜索与组合筛选。</td></tr>
+    <tr><td>中间主表</td><td>SKU列表（编码、描述、流速分、VEN、预测拣货量、W_item、趋势Sparkline、覆盖标记）</td><td>支持批量选中；人工覆盖的 SKU 显示“👤”徽章及高亮底色；趋势图为微型折线图。</td></tr>
+    <tr><td>右侧面板</td><td>权重调节滑块、保存模板、人工覆盖区块</td><td>滑块拖动时实时预览 W_item 变化；可对选中 SKU 设置固定 W_item 及覆盖原因，或恢复自动计算。所有覆盖操作记录审计日志。</td></tr>
+  </table>
+  <div class="formula-box">
+    <div>$$ W_{item} = \alpha \cdot V_{velocity} + \beta \cdot S_{Forecast} + \gamma \cdot V_{VEN} $$</div>
+    <div class="explain">
+      <strong>📐 公式说明：</strong><br/>
+      • $V_{velocity}$：综合流速得分，基于近90天出库频次与出库量归一化至[0,100]。<br/>
+      • $S_{Forecast}$：预测拣货量 Min-Max 归一化，$S_{Forecast} = 100 \times \frac{forecast - min}{max - min}$。<br/>
+      • $V_{VEN}$：Vital=100，Essential=70，Non-essential=30；若业务未启用 VEN 则 $\gamma=0$。<br/>
+      • 约束：$\alpha+\beta+\gamma=1$，默认 (0.6, 0.3, 0.1)。人工覆盖值优先级高于自动计算值。
+    </div>
+  </div>
+
+  <!-- 3.2 库位价值配置 -->
+  <h3>3.2 页面：库位价值配置</h3>
+  <div class="page-mock">
+    <div class="mock-header"><span>📍 库位价值建模</span><span><span class="btn-ghost">📤 上传平面图</span><span class="btn-ghost">🎯 出库口坐标</span><span class="btn-ghost">🏆 黄金层定义</span></span></div>
+    <div style="display:flex; gap:16px;">
+      <div style="flex:2; background:#eef2f6; border-radius:14px; min-height:180px; display:flex; align-items:center; justify-content:center;">🗺️ 可缩放平面图 (悬停显示详情，框选批量设置层级)</div>
+      <div style="flex:1;">
+        <table style="width:100%; font-size:0.9rem;">
+          <tr><th>库位ID</th><th>坐标</th><th>层级分</th><th>距离分</th><th>W_loc</th><th>覆盖</th></tr>
+          <tr><td>A-01-12</td><td>(3,7)</td><td>100</td><td>87</td><td>92.5</td><td>-</td></tr>
+          <tr><td>B-03-05</td><td>(8,2)</td><td>70</td><td>45</td><td>58.2</td><td>-</td></tr>
+          <tr><td>D-07-01</td><td>(12,1)</td><td>50</td><td>20</td><td><span style="background:#fef3c7;">30.0 👤</span></td><td>人工</td></tr>
+        </table>
+        <div style="margin-top:16px;"><span class="btn-ghost">📐 自动计算全场距离</span><span class="btn-ghost">💾 保存位置模板</span></div>
+        <div style="margin-top:16px; border-top:1px dashed #ccc; padding-top:12px;">
+          <strong>✏️ 人工覆盖 (选中库位)</strong>
+          <input placeholder="固定 W_loc 分值" style="width:100%; padding:4px;"><br/>
+          <input placeholder="覆盖原因" style="width:100%; padding:4px; margin-top:6px;">
+          <button class="btn-primary" style="margin-top:8px;">应用覆盖</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <table class="table-desc">
+    <tr><th>区域</th><th>组件</th><th>功能与交互描述</th></tr>
+    <tr><td>顶部栏</td><td>平面图上传、出库口坐标设置、黄金层分值定义</td><td>上传仓库平面图背景；定义各层级基准分及出库口坐标，用于距离计算。</td></tr>
+    <tr><td>中间画布</td><td>可缩放仓库平面图、库位网格</td><td>悬停显示库位信息；点击展开详情抽屉；框选批量设置层级分值；人工覆盖库位显示特殊标记。</td></tr>
+    <tr><td>右侧表格/面板</td><td>库位列表、人工覆盖输入区</td><td>表格支持按列排序，与画布联动高亮；可对单个或批量库位设置固定 W_loc 及原因，或恢复自动计算。</td></tr>
+  </table>
+  <div class="formula-box">
+    <div>$$ W_{loc} = w_d \cdot f(D_{dist}) + w_l \cdot W_{level} + w_a \cdot A_{access} + w_c \cdot C_{score} $$</div>
+    <div class="explain">
+      <strong>📐 公式说明：</strong><br/>
+      • $D_{dist} = |x - x_0| + |y - y_0|$，曼哈顿距离；$f(D_{dist}) = 100 \times (1 - \frac{D_{dist}}{D_{max}})$。<br/>
+      • $W_{level}$：黄金层100，由 UI 配置层级基准。<br/>
+      • $A_{access}$：近主巷道=100，否则=60。<br/>
+      • $C_{score} = 100 \times \frac{当前可用体积}{库位总体积}$。<br/>
+      • 权重约束 $w_d+w_l+w_a+w_c=1$，默认 (0.5,0.2,0.2,0.1)。人工覆盖值直接替换自动计算结果。
+    </div>
+  </div>
+
+  <!-- 3.3 货位匹配策略配置（核心：矩阵可调） -->
+  <h3>3.3 页面：货位匹配策略配置</h3>
+  <div class="page-mock">
+    <div class="mock-header"><span>🔗 商品-库位等级匹配策略 · 生效版本 v2 (2026-04-14)</span><span><span class="btn-ghost">📋 恢复默认</span><button class="btn-primary">保存并应用</button></span></div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px;">
+      <div>
+        <strong>📦 商品等级阈值</strong>
+        <div style="margin-top:12px;">高价值 ≥ <input type="number" value="80" style="width:70px;"> (当前占比 12%)</div>
+        <div>中价值 50~80 <input type="range" min="0" max="100" value="50" style="width:200px;"> (占比 35%)</div>
+        <div>低价值 &lt; 50 (占比 53%)</div>
+        <div style="margin-top:16px; color:#4b5563;">拖动滑块或直接输入阈值，右侧矩阵将同步更新推荐策略。</div>
+      </div>
+      <div>
+        <strong>📍 库位等级阈值</strong>
+        <div>黄金库位 ≥ <input type="number" value="80" style="width:70px;"> (占比 18%)</div>
+        <div>白银 50~80 (占比 42%)</div>
+        <div>青铜 &lt;50 (占比 40%)</div>
+      </div>
+    </div>
+    <div style="margin-top:24px;"><strong>匹配规则矩阵（点击单元格可循环切换匹配策略）</strong></div>
+    <table style="width:100%; text-align:center; border-collapse:collapse; margin-top:12px; background:white;">
+      <tr><th>商品等级 \ 库位等级</th><th>黄金 (≥80)</th><th>白银 (50-80)</th><th>青铜 (&lt;50)</th></tr>
+      <tr>
+        <td style="background:#f1f5f9;">高价值 (≥80)</td>
+        <td style="background:#d1fae5; cursor:pointer;" title="点击切换为允许/禁止">✅ 优先匹配</td>
+        <td style="background:#fef3c7; cursor:pointer;" title="点击切换为优先/禁止">🟡 允许匹配</td>
+        <td style="background:#fee2e2; cursor:pointer;" title="点击切换为优先/允许">🚫 禁止匹配</td>
+      </tr>
+      <tr>
+        <td style="background:#f1f5f9;">中价值 (50-80)</td>
+        <td style="background:#fef3c7; cursor:pointer;">🟡 允许匹配</td>
+        <td style="background:#d1fae5; cursor:pointer;">✅ 优先匹配</td>
+        <td style="background:#fef3c7; cursor:pointer;">🟡 允许匹配</td>
+      </tr>
+      <tr>
+        <td style="background:#f1f5f9;">低价值 (&lt;50)</td>
+        <td style="background:#fee2e2; cursor:pointer;">🚫 禁止匹配</td>
+        <td style="background:#fef3c7; cursor:pointer;">🟡 允许匹配</td>
+        <td style="background:#d1fae5; cursor:pointer;">✅ 优先匹配</td>
+      </tr>
+    </table>
+    <div style="margin-top:8px; font-size:0.85rem; color:#4b5563;">点击矩阵单元格可在「优先匹配 → 允许匹配 → 禁止匹配」间循环切换，当前状态通过颜色与图标标识。</div>
+    <div style="margin-top:24px;"><strong>📌 特殊固定指派 (优先级最高，不受矩阵限制)</strong>
+      <table style="width:100%; margin-top:8px;">
+        <tr><th>SKU</th><th>指定库位</th><th>原因</th><th>操作</th></tr>
+        <tr><td>SKU-9991</td><td>A-01-01</td><td>急救物资必须靠近出口</td><td><a href="#">移除</a></td></tr>
+        <tr><td colspan="4"><button class="btn-ghost">➕ 新增固定指派</button></td></tr>
+      </table>
+    </div>
+    <div style="margin-top:20px; background:#f1f5f9; padding:16px; border-radius:14px;">
+      <strong>🧪 规则测试工具：</strong>输入 SKU <input placeholder="SKU-2381"> <button class="btn-ghost">测试</button> 推荐库位: A-12-03 (优先匹配), B-05-02 (允许)
+    </div>
+  </div>
+  <table class="table-desc">
+    <tr><th>区域</th><th>组件</th><th>功能与交互描述</th></tr>
+    <tr><td>顶部栏</td><td>版本标签、恢复默认、保存并应用</td><td>保存后匹配策略立即生效，影响上架推荐 API 的过滤与加权逻辑。</td></tr>
+    <tr><td>等级阈值设置</td><td>滑块与数字输入，实时显示各等级 SKU/库位数量占比</td><td>调整商品与库位的高/中/低分界值，矩阵中的等级映射动态变化。</td></tr>
+    <tr><td>匹配规则矩阵</td><td>可点击单元格循环切换「优先匹配」「允许匹配」「禁止匹配」</td><td>优先匹配：在评分中给予额外加权；允许匹配：正常参与排序；禁止匹配：直接过滤，不返回该库位。颜色与图标实时反馈当前状态。</td></tr>
+    <tr><td>特殊固定指派</td><td>SKU-库位强制绑定列表，支持增删改</td><td>固定指派优先级最高，API 将直接返回指定库位作为唯一推荐，不再参与矩阵过滤。</td></tr>
+    <tr><td>规则测试工具</td><td>输入 SKU 模拟推荐结果</td><td>即时验证当前匹配策略下的库位推荐列表，便于运营人员调试。</td></tr>
+  </table>
+
+  <!-- 3.4 Slotting计算中心 -->
+  <h3>3.4 页面：Slotting 计算中心</h3>
+  <div class="page-mock">
+    <div class="mock-header"><span>⚙️ Slotting 计算中心 · 商品热度 + 库位价值联合计算</span><span><span class="btn-ghost">⏰ 定时设置</span><button class="btn-primary">▶ 立即计算</button></span></div>
+    <div class="two-column">
+      <div>
+        <div><strong>当前任务</strong> <span style="background:#e6f7e6; padding:2px 10px; border-radius:20px;">进行中 78%</span></div>
+        <progress value="78" max="100" style="width:100%; height:8px;"></progress>
+        <div>SKU 2,341/3,012 · 库位 4,892/5,200 · ETA 15s</div>
+        <div style="margin-top:20px;">
+          <label><input type="radio" name="scope" checked> 全量重算 (商品+库位)</label><br/>
+          <label><input type="radio" name="scope"> 仅计算商品热度</label><br/>
+          <label><input type="radio" name="scope"> 仅计算库位价值</label>
+        </div>
+      </div>
+      <div style="background:#f9f9fc; border-radius:14px; padding:16px;">
+        <strong>历史执行摘要</strong>
+        <ul><li>04/15 02:00 · 全量 · 成功 · 影响1203 SKU, 4500库位</li></ul>
+        <button class="btn-ghost" style="margin-top:16px;">📤 导出执行日志</button>
+      </div>
+    </div>
+    <div style="margin-top:16px;"><span class="btn-ghost">🔄 计算完成后自动跳转影响分析</span></div>
+  </div>
+  <table class="table-desc">
+    <tr><th>区域</th><th>组件</th><th>功能与交互描述</th></tr>
+    <tr><td>触发面板</td><td>立即计算、定时设置、计算范围选择</td><td>支持手动触发或配置定时任务；可单独计算商品热度或库位价值以节省资源。</td></tr>
+    <tr><td>进度监控</td><td>进度条、阶段状态、已处理数量、预计剩余时间</td><td>实时刷新，展示“数据准备→计算→校验”各阶段。</td></tr>
+    <tr><td>操作栏</td><td>计算完成后显示“应用到生产”选项</td><td>需二次确认，应用后更新生效版本并推送至 WMS。</td></tr>
+  </table>
+
+  <!-- 3.5 计算历史与影响分析（合并页面） -->
+  <h3>3.5 页面：计算历史与影响分析</h3>
+  <div class="page-mock">
+    <div class="two-column">
+      <div style="border-right:1px solid #e2e8f0; padding-right:16px;">
+        <div><strong>📋 历史版本</strong> <span style="float:right;"><input placeholder="筛选"></span></div>
+        <table style="width:100%; margin-top:8px;">
+          <tr><th>版本</th><th>时间</th><th>状态</th></tr>
+          <tr style="background:#e6f7e6;"><td>v2026.04.15-02</td><td>04/15 02:00</td><td>✅生效中</td></tr>
+          <tr><td>v2026.04.14-01</td><td>04/14 02:00</td><td>📦历史</td></tr>
+          <tr><td>v2026.04.13-03</td><td>04/13 14:22</td><td>📦历史</td></tr>
+        </table>
+        <div style="margin-top:16px;"><button class="btn-ghost">🔄 对比选中版本</button></div>
+      </div>
+      <div>
+        <div><strong>📈 版本 v2026.04.15-02 影响分析</strong> <span style="float:right;"><span class="btn-ghost">⬇️ 导出报告</span><button class="btn-primary">应用到生产</button></span></div>
+        <div class="kpi-row" style="margin:16px 0;">
+          <div class="kpi-item"><small>W_item 变化</small><br>342 SKU</div>
+          <div class="kpi-item"><small>W_loc 变化</small><br>1,203 库位</div>
+          <div class="kpi-item"><small>错位预警</small><br>42 个</div>
+        </div>
+        <div><strong>变动明细 (TOP5)</strong>
+          <table><tr><th>SKU/库位</th><th>原值→新值</th></tr>
+          <tr><td>SKU-8823</td><td>62.5 → 79.2</td></tr>
+          <tr><td>库位 A-01-12</td><td>85.0 → 92.5</td></tr>
+        </table>
+        </div>
+        <div style="margin-top:16px;"><span class="btn-ghost">📋 生成移位草案</span><span class="btn-ghost">↩️ 回滚到此版本</span></div>
+      </div>
+    </div>
+  </div>
+  <table class="table-desc">
+    <tr><th>区域</th><th>组件</th><th>功能与交互描述</th></tr>
+    <tr><td>左侧版本列表</td><td>可筛选、高亮当前生效版本</td><td>点击版本行在右侧加载详细影响数据；支持勾选两个版本进行差异对比。</td></tr>
+    <tr><td>右侧影响面板</td><td>摘要卡片、变动表格、错位统计、操作按钮</td><td>展示选中版本对 W_item 和 W_loc 的具体影响；可直接应用至生产或回滚。</td></tr>
+    <tr><td>对比功能</td><td>勾选两个版本后点击对比</td><td>弹出模态框展示两个版本间分项得分的差异列表。</td></tr>
+  </table>
+
+  <!-- Phase 2 -->
+  <h2>4. Phase 2：执行层逻辑 (API)</h2>
+  <p>Phase 2 复用现有 Putaway Strategy 与 Item Replenishment 配置页面，仅需扩展 API 以遵循匹配策略与人工指派规则，无需新增前端界面。</p>
+  <div class="code-block">
+POST /api/slotting/suggest-putaway<br/>
+{ "sku_id": "SKU-2381", "quantity": 20, "warehouse_zone": "BULK", "inbound_dock": "D02" }<br/><br/>
+内部处理流程：<br/>
+1. 获取 SKU 的 W_item（优先人工覆盖值）并确定其等级。<br/>
+2. 获取空闲库位及其 W_loc（优先人工覆盖值）并确定等级。<br/>
+3. 若存在固定指派，直接返回指定库位。<br/>
+4. 否则依据匹配规则矩阵过滤库位，并对优先匹配的库位给予额外加权。<br/>
+5. 综合关联性、距离等因素计算最终得分并排序返回 Top N。
+  </div>
+  <p>补货触发条件：当 PickFace 库存 &lt; max(SafetyStock, ReorderPoint) 时触发，其中 ReorderPoint 基于 Phase 1 预测值计算。</p>
+
+  <!-- Phase 3 -->
+  <h2>5. Phase 3：闭环监控与健康度管理</h2>
+  <div class="page-mock">
+    <div class="kpi-row">
+      <div class="kpi-item">🏆 全场健康分 82 ↗2%</div>
+      <div class="kpi-item">📊 错位率 8.3%</div>
+      <div class="kpi-item">🚶 平均行走距离 124ft</div>
+      <div class="kpi-item">💰 月度节省估算 $2.3k</div>
+    </div>
+    <div style="display:flex; gap:16px; margin-top:20px;">
+      <div style="flex:1; background:#eef2f6; border-radius:14px; padding:16px;">🗺️ 热力图模块 (按热度着色，悬停详情，支持建议清空)</div>
+      <div style="flex:1; background:#f9f9fc; border-radius:14px; padding:16px;">
+        <strong>📋 重整建议工作台</strong>
+        <table><tr><th>SKU</th><th>当前库位</th><th>理想库位</th><th>优先级</th><th>操作</th></tr>
+        <tr><td>SKU-8823</td><td>B-02-11</td><td>A-01-12</td><td>高</td><td>[批准]</td></tr></table>
+      </div>
+    </div>
+    <div style="margin-top:20px;"><strong>📌 移位任务看板</strong> (待分配 · 进行中 · 已完成) 支持拖拽更新状态。</div>
+  </div>
+  <table class="table-desc">
+    <tr><th>模块</th><th>组件</th><th>功能与交互描述</th></tr>
+    <tr><td>顶部 KPI 卡片</td><td>健康分、错位率、行走距离、节省估算</td><td>点击卡片可联动筛选下方数据；全局日期选择器统一时间范围。</td></tr>
+    <tr><td>热力图模块</td><td>仓库平面图热力渲染、控制栏、详情抽屉</td><td>按 W_item 或拣货频次着色；悬停显示库位详情；提供[建议清空]等快捷操作。</td></tr>
+    <tr><td>重整建议工作台</td><td>错位 SKU 列表、优先级评分、批量批准</td><td>基于移动优先级公式排序；批准后生成移位任务并推送至看板。</td></tr>
+    <tr><td>移位任务看板</td><td>泳道看板、任务卡片、详情面板</td><td>拖拽卡片改变任务状态；异常任务可重新指派或取消。</td></tr>
+  </table>
+  <div class="formula-box">
+    <div>$$ \text{HealthScore} = 0.3 \cdot \text{HotZoneScore} + 0.3 \cdot (1-\text{MisplaceRate}) + 0.2 \cdot (1-\text{PathRedundancy}) + 0.2 \cdot \text{ReplenishEfficiency} $$</div>
+    <div class="explain">
+      <strong>📐 核心指标定义：</strong><br/>
+      • 错位率：高价值 SKU (W_item ≥ 80) 位于低价值库位 (W_loc &lt; 50) 的比例。<br/>
+      • 路径冗余度：当前模拟拣货路径长度 / 理想最短路径长度 - 1。<br/>
+      • 移动优先级：$\frac{(W_{loc\_ideal}-W_{loc\_current}) \times AvgDailyPicks}{\text{EstimatedMoveCost}}$。
+    </div>
+  </div>
+
+  <!-- 流程图 -->
+  <h2>6. 核心流程图</h2>
+  <div class="mermaid">
+flowchart TD
+    subgraph Phase1 [Phase1: 配置与计算]
+        A[Slotting计算中心] --> B[生成 W_item / W_loc]
+        B --> C[计算历史与影响分析]
+        C --> D{人工确认应用}
+        D -->|应用| E[切换生效版本]
+        D -->|调整| F[商品/库位人工覆盖]
+        F --> B
+    end
+    subgraph Phase2 [Phase2: 上架推荐]
+        G[入库单] --> H[读取匹配策略/固定指派]
+        H --> I[规则过滤 + 关联加权]
+        I --> J[返回推荐库位]
+    end
+    E --> H
+  </div>
+  <div class="mermaid">
+flowchart LR
+    subgraph Phase3 [闭环监控]
+        K[每日KPI计算] --> L[错位检测]
+        L --> M[生成重整建议]
+        M --> N[主管审批/调整]
+        N --> O[创建移位任务]
+        O --> P[WMS执行]
+        P --> K
+    end
+  </div>
+
+  <h2>7. 实施路线与验收标准</h2>
+  <table class="table-desc">
+    <tr><th>Phase</th><th>上线内容</th><th>周期</th><th>验收标准</th></tr>
+    <tr><td>Phase 1</td><td>商品热度配置、库位价值配置、匹配策略配置、Slotting计算中心、计算历史与影响分析、人工覆盖功能</td><td>10-12周</td><td>100% SKU 生成流速分，库位评分覆盖率 ≥ 90%，人工覆盖可追溯，匹配策略可视化配置生效。</td></tr>
+    <tr><td>Phase 2</td><td>上架推荐 API、补货触发对接、规则矩阵集成</td><td>4-6周</td><td>API P99 &lt; 150ms，推荐采纳率 ≥ 85%。</td></tr>
+    <tr><td>Phase 3</td><td>健康看板、热力图、重整建议工作台、移位任务看板</td><td>6-8周</td><td>试点区域拣货行走距离下降 ≥ 10%。</td></tr>
+  </table>
+
+  <hr />
+  <div style="display:flex; justify-content:space-between; color:#64748b;">
+    <span>📄 智能货位优化系统 · 完整设计方案</span>
+    <span>✅ 人工干预闭环 · 匹配策略可视 · 北美WMS就绪</span>
+  </div>
+</div>
+<script>
+  window.addEventListener('load', function() {
+    renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});
+  });
+</script>
+</body>
+</html>

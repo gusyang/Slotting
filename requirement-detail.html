@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能货位优化系统 - 整合优化方案</title>
+    <!-- Mermaid 流程图库 -->
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <!-- MathJax 公式渲染库 -->
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+    <!-- 基本样式 -->
+    <style>
+        body {
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            line-height: 1.6;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #fafafa;
+            color: #333;
+        }
+        h1, h2, h3, h4 {
+            color: #1a3e6f;
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 6px;
+        }
+        h1 { text-align: center; font-size: 2.2em; }
+        h2 { margin-top: 40px; }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 20px 0;
+            background-color: #fff;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        th, td {
+            border: 1px solid #ccc;
+            padding: 10px 12px;
+            text-align: left;
+        }
+        th {
+            background-color: #1a3e6f;
+            color: white;
+            font-weight: 600;
+        }
+        tr:nth-child(even) { background-color: #f2f2f2; }
+        .mermaid {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+            text-align: center;
+            border: 1px solid #e0e0e0;
+        }
+        code {
+            background-color: #f0f0f0;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Consolas', 'Monaco', monospace;
+        }
+        pre {
+            background-color: #2d2d2d;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+        }
+        .katex-display { margin: 1em 0; }
+        blockquote {
+            border-left: 4px solid #1a3e6f;
+            padding-left: 20px;
+            margin-left: 0;
+            color: #555;
+        }
+        .print-button {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background-color: #1a3e6f;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 40px;
+            font-size: 16px;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        @media print {
+            body { background-color: white; }
+            .print-button { display: none; }
+            .mermaid { break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+
+<h1>智能货位优化系统 (Slotting Optimization System)<br>整合优化版</h1>
+
+<p><strong>版本：</strong> V2.0 (整合优化版) &nbsp;&nbsp;|&nbsp;&nbsp; <strong>撰写日期：</strong> 2026-04-14 &nbsp;&nbsp;|&nbsp;&nbsp; <strong>文档状态：</strong> 待评审</p>
+
+<hr>
+
+<!-- ==================== Phase 1 ==================== -->
+<h2>Phase 1：基础配置与多维权重引擎 (Item & Location Profiling)</h2>
+
+<h3>1. 目标</h3>
+<p>建立一个融合<strong>历史经验 (ABC/FSN/VEN)</strong> 与<strong>未来预测 (拣货量预测)</strong> 的商品综合热度模型 \( W_{item} \)，以及一个基于空间效率的库位价值模型 \( W_{loc} \)。提供高度可视化的配置界面，允许业务人员调整各项权重。</p>
+
+<h3>2. 菜单与页面设计 (前端交互)</h3>
+<h4>菜单结构</h4>
+<div class="mermaid">
+graph TD
+    A[Slotting策略中心] --> B[商品热度配置]
+    A --> C[库位价值配置]
+    A --> D[权重计算历史]
+</div>
+
+<h4>页面：商品热度配置</h4>
+<table>
+    <tr><th>区域</th><th>功能描述</th></tr>
+    <tr><td>顶部栏</td><td>当前生效策略版本 (如 <code>v2026_04_14_01</code>)、上次计算时间、[手动触发重算]、[定时任务设置]。</td></tr>
+    <tr><td>左侧过滤</td><td>仓库、库区、品类、品牌、自定义标签。</td></tr>
+    <tr><td>中间主表</td><td>SKU列表 (编码、描述、ABC、FSN、VEN、预测拣货量、\( W_{item} \) 分数、出库趋势图)。</td></tr>
+    <tr><td>右侧面板</td><td>分类详情、权重调节滑块 (α, β, γ, δ)、[保存为模板]。</td></tr>
+</table>
+
+<h4>页面：库位价值配置</h4>
+<table>
+    <tr><th>区域</th><th>功能描述</th></tr>
+    <tr><td>顶部栏</td><td>平面图上传/选择、出库口坐标设置、黄金层分值定义。</td></tr>
+    <tr><td>中间交互区</td><td>可缩放仓库平面图，点击/悬停显示库位详情与分数。</td></tr>
+    <tr><td>右侧表格</td><td>库位列表 (LocID、坐标、层级分值、距离分、\( W_{loc} \))。</td></tr>
+    <tr><td>操作</td><td>[自动计算全场距离]、[批量设置层级分值]。</td></tr>
+</table>
+ <h4>页面：错位策略 - 权重计算历史 (Computation History)</h4>
+    <table>
+        <tr><th>区域</th><th>组件</th><th>功能与交互描述</th></tr>
+        <tr><td>顶部筛选栏</td><td>策略版本下拉框、计算类型下拉框、状态过滤、日期范围选择器</td><td>支持多条件组合筛选历史计算任务。</td></tr>
+        <tr><td>主数据表格</td><td>列：版本号、计算类型、触发方式、开始时间、结束时间、耗时、状态、操作</td><td>按开始时间倒序排列，支持分页。状态以徽章展示。</td></tr>
+        <tr><td>操作列按钮</td><td>查看详情、结果对比、回滚至此版本、导出报告</td><td>对比需勾选两个版本；回滚需二次确认。</td></tr>
+        <tr><td>右侧详情面板</td><td>基本信息卡片、权重快照卡片、分项得分分布图表</td><td>点击表格行展开，展示该次计算的完整参数与统计。</td></tr>
+        <tr><td>底部操作栏</td><td>批量回滚（置灰）、清理失败记录（管理员）</td><td>仅提供辅助管理功能。</td></tr>
+    </table>
+    <p><strong>交互说明：</strong> 表格支持多选，选中两个版本后[结果对比]高亮。回滚操作需二次确认。结果对比弹窗差异高亮。</p>
+<h3>3. 后台逻辑与数据模型</h3>
+<h4>核心数据表</h4>
+<table>
+    <tr><th>表名</th><th>逻辑描述</th></tr>
+    <tr><td><code>SKU_MASTER</code></td><td>SKU 基础信息、体积、重量、温控、VEN 初始分类。</td></tr>
+    <tr><td><code>SKU_ACTIVITY</code></td><td>每日出库次数与出库量 (用于 ABC/FSN)。</td></tr>
+    <tr><td><code>SKU_FORECAST</code></td><td>未来 N 天的预测拣货量 (来自预测服务)。</td></tr>
+    <tr><td><code>LOC_MASTER</code></td><td>库位坐标 \((x,y)\)、层、承重、体积、温控。</td></tr>
+    <tr><td><code>STRATEGY_CONFIG</code></td><td>策略版本、权重系数 α/β/γ/δ、阈值定义。</td></tr>
+    <tr><td><code>ITEM_WEIGHT_HISTORY</code></td><td>SKU 的 \( W_{item} \) 及各分项得分历史。</td></tr>
+    <tr><td><code>LOC_WEIGHT_HISTORY</code></td><td>库位的 \( W_{loc} \) 及各分项得分历史。</td></tr>
+</table>
+
+<h4>权重计算公式</h4>
+<p><strong>商品综合热度模型 \( W_{item} \)</strong></p>
+\[
+W_{item} = \alpha \cdot S_{ABC} + \beta \cdot S_{FSN} + \gamma \cdot S_{VEN} + \delta \cdot S_{Forecast}
+\]
+<p>约束：\(\alpha + \beta + \gamma + \delta = 1\)，所有系数可配置。</p>
+
+<p><strong>分项得分规则 \( S_x \) (归一化至 [0, 100])：</strong></p>
+<ul>
+    <li><strong>\( S_{ABC} \)</strong> (基于近90天出库量)<br>
+        按出库量降序排列，累计百分比划分：
+        <ul>
+            <li>A类 (前80%)：\( S_{ABC} = 100 \)</li>
+            <li>B类 (80%-95%)：\( S_{ABC} = 60 \)</li>
+            <li>C类 (后5%)：\( S_{ABC} = 20 \)</li>
+        </ul>
+    </li>
+    <li><strong>\( S_{FSN} \)</strong> (基于近90天出库频率)<br>
+        统计有出库记录的天数比例：
+        <ul>
+            <li>F (Fast, \(\ge 70\%\) )：\( S_{FSN} = 100 \)</li>
+            <li>S (Slow, \([30\%, 70\%)\) )：\( S_{FSN} = 60 \)</li>
+            <li>N (Non-moving, \(< 30\%\) )：\( S_{FSN} = 20 \)</li>
+        </ul>
+    </li>
+    <li><strong>\( S_{VEN} \)</strong> (基于业务标记)
+        <ul>
+            <li>V (Vital)：\( S_{VEN} = 100 \)</li>
+            <li>E (Essential)：\( S_{VEN} = 70 \)</li>
+            <li>N (Non-essential)：\( S_{VEN} = 30 \)</li>
+        </ul>
+    </li>
+    <li><strong>\( S_{Forecast} \)</strong> (基于未来30天预测拣货量)<br>
+        采用 Min-Max 归一化：
+        \[
+        S_{Forecast} = 100 \times \frac{forecasted\_qty - min\_forecast}{max\_forecast - min\_forecast}
+        \]
+    </li>
+</ul>
+
+<p><strong>库位价值模型 \( W_{loc} \)</strong></p>
+\[
+W_{loc} = w_d \cdot f(D_{dist}) + w_l \cdot W_{level} + w_a \cdot A_{access} + w_c \cdot C_{score}
+\]
+<p>约束：\( w_d + w_l + w_a + w_c = 1 \)，默认权重 (0.5, 0.2, 0.2, 0.1)。</p>
+
+<p><strong>分项计算规则：</strong></p>
+<ul>
+    <li><strong>距离得分 \( f(D_{dist}) \)</strong>：曼哈顿距离归一化反比
+        \[
+        D_{dist} = |x_i - x_0| + |y_i - y_0|
+        \]
+        \[
+        f(D_{dist}) = 100 \times \left(1 - \frac{D_{dist}}{D_{max}}\right)
+        \]
+        其中 \( D_{max} \) 为仓库内最远库位距离。
+    </li>
+    <li><strong>层级权重 \( W_{level} \)</strong>：由 UI 定义，如黄金层=100。</li>
+    <li><strong>可达性 \( A_{access} \)</strong>：靠近主巷道=100，否则=60。</li>
+    <li><strong>容量剩余率得分 \( C_{score} \)</strong>：
+        \[
+        C_{score} = 100 \times \frac{\text{当前可用体积}}{\text{库位总体积}}
+        \]
+    </li>
+</ul>
+
+<h4>计算触发流程图</h4>
+<div class="mermaid">
+graph TD
+    A[定时/手动触发] --> B[生成新策略版本号 v_new]
+    B --> C{并行处理}
+    C --> D[SKU分支]
+    C --> E[LOC分支]
+    
+    subgraph SKU分支
+        D --> D1[读取 SKU_ACTIVITY & SKU_FORECAST]
+        D1 --> D2[计算 S_ABC, S_FSN, S_VEN, S_Forecast]
+        D2 --> D3[读取配置 α, β, γ, δ]
+        D3 --> D4[计算 W_item]
+        D4 --> D5[写入 ITEM_WEIGHT_HISTORY]
+    end
+    
+    subgraph LOC分支
+        E --> E1[读取 LOC_MASTER]
+        E1 --> E2[计算 D_dist, W_level, A_access, C_score]
+        E2 --> E3[读取配置权重 w_d, w_l, w_a, w_c]
+        E3 --> E4[计算 W_loc]
+        E4 --> E5[写入 LOC_WEIGHT_HISTORY]
+    end
+    
+    D5 --> F[汇总更新]
+    E5 --> F
+    F --> G[更新系统最新生效版本为 v_new]
+    G --> H[任务完成，通知相关方]
+</div>
+
+<!-- ==================== Phase 2 ==================== -->
+<h2>Phase 2：执行层逻辑实现 (Putaway & Replenishment)</h2>
+
+<h3>1. 目标</h3>
+<p>将 Phase 1 产出的 \( W_{item} \) 与 \( W_{loc} \) 转化为实时的、可执行的库内作业指令。</p>
+
+<h3>2. 后台逻辑与决策引擎</h3>
+<h4>Putaway 推荐算法流程</h4>
+<div class="mermaid">
+graph TD
+    A[WMS Inbound Receipt] --> B[Slotting API: /suggest-putaway]
+    B --> C[1. 获取 SKU 信息: W_item, 物理属性]
+    C --> D[2. 获取空闲库位池]
+    D --> E[3. 物理约束过滤<br>承重/体积/温控]
+    E --> F[4. 等级匹配过滤<br>W_item vs W_loc Rule Matrix]
+    F --> G[5. 关联性加权<br>Affinity Check]
+    G --> H[6. 综合排序<br>Score = φ*W_loc + ω*NormDist]
+    H --> I[7. 返回 Top N 推荐列表]
+    I --> J[WMS 展示并生成上架任务]
+</div>
+
+<p><strong>综合排序公式：</strong></p>
+\[
+\text{FinalScore} = \phi \cdot W_{loc} + \omega \cdot (1 - \text{NormalizedDistance})
+\]
+<p>默认权重 \(\phi = 0.5, \omega = 0.5\)。</p>
+
+<h4>Replenishment 触发条件</h4>
+\[
+\text{CurrentInventory}_{PickFace} < \max(\text{SafetyStock}, \text{ReorderPoint})
+\]
+<p>其中：</p>
+\[
+\text{ReorderPoint} = \text{AvgDailyDemand} \times \text{LeadTime} \times \text{SafetyFactor}
+\]
+<p>\(\text{AvgDailyDemand}\) 来源于 Phase 1 的预测拣货量。</p>
+
+<!-- ==================== Phase 3 ==================== -->
+<h2>Phase 3：闭环监控与健康度管理 (Health Check & Continuous Improvement)</h2>
+
+<h3>1. 目标</h3>
+<p>持续量化 Slotting 效果，自动识别错位问题并生成移位建议，形成“监控 → 分析 → 移位 → 验证”的闭环。</p>
+
+<h3>2. 健康度计算与 KPI 公式</h3>
+<p><strong>全场健康分 (Health Score)：</strong></p>
+\[
+\text{HealthScore} = 0.3 \times \text{HotZoneScore} + 0.3 \times (1 - \text{MisplaceRate}) + 0.2 \times (1 - \text{PathRedundancy}) + 0.2 \times \text{ReplenishEfficiency}
+\]
+
+<p><strong>错位率 (Misplace Rate)：</strong></p>
+\[
+\text{MisplaceRate} = \frac{\text{Count of misplaced high-value SKUs}}{\text{Total count of high-value SKUs}}
+\]
+<p>(高价值定义为 \( W_{item} \ge 80 \)，低价值库位定义为 \( W_{loc} < 50 \))</p>
+
+<p><strong>路径冗余度 (Path Redundancy)：</strong></p>
+\[
+\text{PathRedundancy} = \frac{\text{当前布局下的模拟拣货路径长度}}{\text{理想布局下的理论最短路径长度}} - 1
+\]
+
+<p><strong>移动优先级 (Priority Score)：</strong></p>
+\[
+\text{PriorityScore} = \frac{(W_{loc\_ideal} - W_{loc\_current}) \times \text{AvgDailyPicks} \times \text{ItemWeightFactor}}{\text{EstimatedMoveCost}}
+\]
+
+<h3>3. 闭环监控流程图</h3>
+<div class="mermaid">
+graph TD
+    subgraph 每日监控
+        A[每日定时任务] --> B[计算全场 KPI]
+        B --> C[更新健康度仪表盘]
+    end
+    
+    subgraph 每月重整
+        D[每月1日任务] --> E[执行理想 vs 当前库位比对]
+        E --> F[计算每个错位 SKU 的 PriorityScore]
+        F --> G{筛选 PriorityScore > 阈值}
+        G -->|是| H[生成重整建议清单]
+        H --> I[推送至主管审批工作台]
+    end
+    
+    I --> J{审批结果}
+    J -->|通过| K[生成库存移位任务]
+    J -->|驳回| L[结束/记录原因]
+    K --> M[WMS 执行移位]
+    M --> N[系统验证移位后 KPI 变化]
+    N --> O[评估 A/B 测试效果]
+    O -->|改善| P[闭环结束]
+    O -->|恶化| Q[触发回滚任务]
+</div>
+
+
+<h4>页面布局总览</h4>
+<div class="mermaid">
+graph TD
+    subgraph 页面结构
+        A[顶部 KPI 卡片行] --> B[左侧: 热力图模块]
+        A --> C[右侧: 错位率趋势与路径冗余]
+        B --> D[中部: 重整建议清单表格]
+        C --> D
+        D --> E[底部: 移位任务看板]
+    end
+</div>
+
+<table>
+    <tr><th>区域</th><th>模块名称</th><th>功能定位</th></tr>
+    <tr><td>顶部</td><td>KPI 卡片行</td><td>全局健康分、错位率、行走距离、预估节省</td></tr>
+    <tr><td>左侧</td><td>热力图模块</td><td>仓库热力分布可视化，支持时间/维度过滤</td></tr>
+    <tr><td>右侧</td><td>错位趋势与路径冗余</td><td>双图表展示错位率变化与布局效率</td></tr>
+    <tr><td>中部</td><td>重整建议工作台</td><td>待处理的错位 SKU 清单，支持审批与任务生成</td></tr>
+    <tr><td>底部</td><td>移位任务看板</td><td>已生成的移位任务状态跟踪与执行管理</td></tr>
+</table>
+
+<h4>详细模块设计与交互说明</h4>
+
+<h5>模块 1：顶部 KPI 卡片行</h5>
+<table>
+    <tr><th>组件</th><th>内容</th><th>交互行为</th></tr>
+    <tr><td>全场健康分</td><td>大号字体显示当前分数（0-100），涨跌趋势</td><td>点击后下方模块同步时间范围</td></tr>
+    <tr><td>错位率</td><td>A类SKU错位占比，趋势对比</td><td>点击联动重整建议表格筛选A类错位</td></tr>
+    <tr><td>平均拣货行走距离</td><td>每订单行距离，趋势对比</td><td>点击高亮路径冗余图表当前值</td></tr>
+    <tr><td>月度重整节省估算</td><td>基于已批准任务的预计节省成本</td><td>点击展开成本明细浮动窗</td></tr>
+</table>
+
+<h5>模块 2：热力图模块（左上）</h5>
+<table>
+    <tr><th>组件</th><th>详细描述</th><th>交互说明</th></tr>
+    <tr><td>控制栏</td><td>时间窗口、数据维度、SKU等级过滤、导出快照</td><td>筛选即时生效；导出为PNG</td></tr>
+    <tr><td>仓库平面图画布</td><td>网格库位，颜色渐变表示热力</td><td>悬停浮层，点击展开详情抽屉</td></tr>
+    <tr><td>详情抽屉</td><td>库位完整信息、历史趋势、SKU列表</td><td>提供[查看错位分析][建议清空]按钮</td></tr>
+    <tr><td>底部状态</td><td>总库位数、高/低热点占比</td><td>动态更新</td></tr>
+</table>
+
+<h5>模块 3：错位趋势与路径冗余（右上）</h5>
+<table>
+    <tr><th>图表</th><th>描述</th><th>交互说明</th></tr>
+    <tr><td>错位率趋势图（上）</td><td>按ABC分类的近30天错位率折线图</td><td>悬停显示详情，点击图例切换，框选缩放</td></tr>
+    <tr><td>路径冗余度对比（下）</td><td>当前vs理想布局行走距离双柱图</td><td>悬停显示数值，点击理想柱子弹出假设说明</td></tr>
+</table>
+
+<h5>模块 4：重整建议工作台（中部）</h5>
+<table>
+    <tr><th>组件</th><th>详细描述</th><th>交互说明</th></tr>
+    <tr><td>工具栏</td><td>优先级、状态、库区筛选，[刷新建议]</td><td>联动表格；刷新触发后台重算</td></tr>
+    <tr><td>数据表格</td><td>复选框、SKU、等级、当前/理想库位、预估节省、优先级、状态、操作</td><td>支持排序，批量操作栏浮现</td></tr>
+    <tr><td>行内操作</td><td>模拟影响、批准、驳回、详情</td><td>批准后底部看板新增任务</td></tr>
+    <tr><td>右侧摘要卡片</td><td>总节省距离、移动成本、ROI</td><td>随筛选实时计算</td></tr>
+    <tr><td>[一键全部批准]</td><td>批量批准当前筛选结果中的待处理项</td><td>需二次确认</td></tr>
+</table>
+
+<h5>模块 5：移位任务看板（底部）</h5>
+<table>
+    <tr><th>组件</th><th>详细描述</th><th>交互说明</th></tr>
+    <tr><td>看板视图</td><td>泳道列：待分配、已分配、进行中、已完成、异常；任务卡片</td><td>拖拽改变状态；点击滑出详情</td></tr>
+    <tr><td>工具栏</td><td>视图切换、日期筛选、批量分配、导出任务单</td><td>列表视图展示耗时字段</td></tr>
+    <tr><td>详情面板</td><td>任务ID、SKU、库位、路径简图、操作日志</td><td>动态按钮：开始、完成、异常、取消</td></tr>
+    <tr><td>异常处理</td><td>异常卡片标红，显示原因</td><td>报告异常后通知主管；可重新指派</td></tr>
+</table>
+
+<h4>模块间联动交互说明</h4>
+<table>
+    <tr><th>触发源</th><th>联动目标</th><th>行为描述</th></tr>
+    <tr><td>点击KPI“错位率”</td><td>重整建议表格</td><td>自动筛选A类错位并滚动至视野</td></tr>
+    <tr><td>热力图[建议清空]</td><td>重整建议表格</td><td>新增待处理建议草案</td></tr>
+    <tr><td>重整建议[批准]</td><td>移位任务看板</td><td>待分配列新增任务卡片</td></tr>
+    <tr><td>移位任务[标记完成]</td><td>KPI卡片 & 热力图</td><td>触发刷新，热力图颜色变化</td></tr>
+    <tr><td>全局日期选择器</td><td>所有模块</td><td>统一调整时间窗口</td></tr>
+</table>
+
+<hr>
+
+<h2>附录：实施建议与验收标准</h2>
+<table>
+    <tr><th>Phase</th><th>上线内容</th><th>预计周期</th><th>验收标准</th></tr>
+    <tr><td>Phase 1</td><td>预测、分级、库位评分、配置 UI、版本管理</td><td>6-8 周</td><td>95% SKU 生成 \( W_{item} \)，库位评分覆盖 80% 活跃库位。</td></tr>
+    <tr><td>Phase 2</td><td>Putaway 推荐 API、补货触发逻辑、规则矩阵配置</td><td>4-6 周</td><td>Putaway API P99 延迟 &lt; 200ms，推荐采纳率 &gt; 85%。</td></tr>
+    <tr><td>Phase 3</td><td>健康看板、热力图、重整建议工作台、移位任务</td><td>6-8 周</td><td>试点区域拣货距离下降 ≥ 8%，健康分趋势图可用。</td></tr>
+</table>
+
+<button class="print-button" onclick="window.print()">🖨️ 打印 / 保存为 PDF</button>
+
+<script>
+    // 初始化 Mermaid
+    mermaid.initialize({ startOnLoad: true, theme: 'default', securityLevel: 'loose' });
+</script>
+
+</body>
+</html>

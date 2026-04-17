@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>智能货位优化系统 · 完整设计方案</title>
+  <!-- KaTeX for LaTeX rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+  <!-- Mermaid -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>mermaid.initialize({ startOnLoad: true, theme: 'base', securityLevel: 'loose' });</script>
+  <style>
+    * { box-sizing: border-box; margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif; }
+    body { background: #f5f7fc; color: #0b1c33; line-height: 1.5; padding: 30px 24px; max-width: 1400px; margin: 0 auto; }
+    .doc-container { background: white; border-radius: 24px; box-shadow: 0 20px 35px -8px rgba(0,0,0,0.08); padding: 40px 48px; }
+    h1 { font-size: 2.5rem; font-weight: 600; letter-spacing: -0.02em; border-left: 6px solid #2563eb; padding-left: 24px; margin-top: 0; margin-bottom: 8px; color: #0f172a; }
+    .subtitle { font-size: 1.1rem; color: #475569; margin-bottom: 32px; margin-left: 30px; }
+    h2 { font-size: 1.8rem; font-weight: 600; margin-top: 40px; margin-bottom: 20px; padding-bottom: 8px; border-bottom: 2px solid #e2e8f0; }
+    h3 { font-size: 1.4rem; font-weight: 600; margin-top: 36px; margin-bottom: 18px; color: #1e293b; }
+    h4 { font-weight: 600; font-size: 1.2rem; margin: 28px 0 12px; color: #334155; }
+    .badge { background: #e6edfb; color: #1e4bd2; font-weight: 500; padding: 2px 12px; border-radius: 30px; font-size: 0.8rem; display: inline-block; margin-right: 8px; }
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; margin: 24px 0; }
+    .card { background: #f8fafc; border-radius: 18px; padding: 22px; border: 1px solid #e9eef4; box-shadow: 0 4px 6px -2px rgba(0,0,0,0.02); }
+    .page-mock { background: #ffffff; border-radius: 16px; box-shadow: 0 6px 14px rgba(0,0,0,0.03), 0 2px 4px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; padding: 20px; margin: 24px 0; }
+    .mock-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #dee5ed; padding-bottom: 12px; margin-bottom: 16px; font-weight: 500; color: #334155; }
+    .btn-ghost { background: white; border: 1px solid #cbd5e1; border-radius: 30px; padding: 6px 16px; font-size: 0.85rem; color: #1e293b; cursor: default; display: inline-block; margin-right: 8px; }
+    .btn-primary { background: #2563eb; color: white; border: none; border-radius: 30px; padding: 6px 18px; font-size: 0.85rem; cursor: default; }
+    .table-desc { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 0.95rem; }
+    .table-desc th { background: #f1f5f9; padding: 12px 16px; text-align: left; font-weight: 600; border-bottom: 2px solid #cbd5e1; }
+    .table-desc td { padding: 12px 16px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+    .formula-box { background: #f1f5f9; padding: 18px 24px; border-radius: 20px; margin: 24px 0; border-left: 6px solid #2563eb; }
+    .explain { margin-top: 14px; color: #1e293b; background: #ffffffd6; padding: 14px 18px; border-radius: 14px; font-size: 0.95rem; }
+    .mermaid { text-align: center; background: #fafcff; padding: 20px; border-radius: 20px; margin: 24px 0; }
+    .kpi-row { display: flex; gap: 16px; flex-wrap: wrap; }
+    .kpi-item { background: #f1f5f9; border-radius: 14px; padding: 16px 22px; flex: 1 1 160px; }
+    .code-block { background: #0b1120; color: #e2e8f0; padding: 18px; border-radius: 14px; font-family: 'SF Mono', 'Menlo', monospace; font-size: 0.9rem; overflow-x: auto; }
+    .two-column { display: grid; grid-template-columns: 1fr 2fr; gap: 20px; }
+    .menu-tree { background: #f1f5f9; padding: 16px 24px; border-radius: 20px; font-family: monospace; margin-bottom: 28px; }
+    .tag-override { background: #fef3c7; color: #92400e; font-size: 0.7rem; padding: 2px 8px; border-radius: 30px; margin-left: 8px; }
+    hr { margin: 40px 0; border: none; border-top: 1px dashed #cbd5e1; }
+    @media (max-width: 700px) { .doc-container { padding: 24px 18px; } h1 { font-size: 1.9rem; } .two-column { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div class="doc-container">
+  <h1>📦 智能货位优化系统 (Slotting Optimization)</h1>
+  <div class="subtitle">完整设计方案 · 面向北美WMS · 支持人工干预与自动化闭环</div>
+  <div style="display: flex; gap: 8px; margin-bottom: 16px; margin-left: 30px;">
+    <span class="badge">📋 文档状态：正式发布</span>
+    <span class="badge">⚡ 可配置 · 可观测 · 可干预 · 可投产</span>
+  </div>
+
+  <!-- 概述 -->
+  <h2>1. 概述</h2>
+  <p>本系统为北美仓库管理系统构建完整的智能货位优化能力，涵盖商品热度、库位价值、匹配策略、计算结果复核、执行解释以及闭环健康监控。当前 UI 已从早期的“独立计算中心 + 多个分散看板”调整为四组菜单：Configuration、Computation、Execution、Dashboard。配置页各自承担 Run now 与 Schedule 入口，History &amp; Impact 成为统一复核页，Dashboard 则合并热力图、重整工作台与移位任务看板。</p>
+  <div class="card-grid">
+    <div class="card"><strong>🔹 Phase 1 · Configuration + Computation</strong><br>Item Heat、Location Value、Matching Policy 三个配置页负责参数调整、人工覆盖、手动运行与定时设置；History &amp; Impact 负责统一复核、对比与发布。</div>
+    <div class="card"><strong>🔸 Phase 2 · Execution</strong><br>Putaway Recommendation、Replenishment Trigger 以可解释 UI 展示 customer ownership、customer-assigned VLG 与 public fallback 如何影响推荐与触发。</div>
+    <div class="card"><strong>🔹 Phase 3 · Dashboard</strong><br>Slotting Dashboard 合并健康分、热力图、重整建议工作台与 Relocation Task Board，形成单页面闭环监控体验。</div>
+  </div>
+
+  <h2>2. 菜单结构与整体架构</h2>
+  <div class="menu-tree">
+    Slotting<br/>
+    ├── Configuration<br/>
+    │&nbsp;&nbsp;&nbsp;├── Item Heat <span style="color:#2563eb;">(含人工覆盖 / Run now / Schedule)</span><br/>
+    │&nbsp;&nbsp;&nbsp;├── Location Value <span style="color:#2563eb;">(含人工覆盖 / Run now / Schedule)</span><br/>
+    │&nbsp;&nbsp;&nbsp;└── Matching Policy<br/>
+    ├── Computation<br/>
+    │&nbsp;&nbsp;&nbsp;└── History &amp; Impact <span style="color:#2563eb;">(统一复核页)</span><br/>
+    ├── Execution<br/>
+    │&nbsp;&nbsp;&nbsp;├── Putaway Recommendation<br/>
+    │&nbsp;&nbsp;&nbsp;└── Replenishment Trigger<br/>
+    └── Dashboard<br/>
+    &nbsp;&nbsp;&nbsp;&nbsp;└── Slotting Dashboard
+  </div>
+  <p>当前 UI 不再单独暴露“Slotting 计算中心”菜单；运行与定时入口已内聚到 Configuration 页面顶部，History &amp; Impact 负责统一 review / compare / apply。</p>
+
+  <!-- PHASE 1 详细设计 -->
+  <h2>3. Phase 1：配置、计算与人工干预</h2>
+
+  <!-- 3.1 商品热度配置 -->
+  <h3>3.1 页面：Item Heat</h3>
+  <div class="page-mock">
+    <div class="mock-header"><span>📊 Item Heat Configuration · 当前站点 Joliet FC</span><span><span class="btn-ghost">👁️ Review impact</span><span class="btn-ghost">⏰ Schedule</span><button class="btn-primary">▶ Run now</button></span></div>
+
+    <div style="display:grid; grid-template-columns:1.25fr 0.75fr; gap:16px; margin-bottom:16px;">
+      <div class="card" style="margin:0;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px;">
+          <strong>Weight controls</strong>
+          <div>
+            <span class="badge">Total 100%</span>
+            <span class="badge">Next run 2026-04-16 02:00 CST</span>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr) 220px; gap:16px; align-items:start;">
+          <div><div style="display:flex; justify-content:space-between; font-size:0.9rem;"><span>Velocity α</span><strong>60%</strong></div><input type="range" value="60" style="width:100%;"></div>
+          <div><div style="display:flex; justify-content:space-between; font-size:0.9rem;"><span>Forecast β</span><strong>30%</strong></div><input type="range" value="30" style="width:100%;"></div>
+          <div><div style="display:flex; justify-content:space-between; font-size:0.9rem;"><span>VEN γ</span><strong>10%</strong></div><input type="range" value="10" style="width:100%;"></div>
+          <div style="background:#f8fafc; border-radius:14px; padding:14px; border:1px solid #e2e8f0; font-size:0.9rem;">
+            <div style="color:#64748b;">Model summary</div>
+            <div style="font-size:1.05rem; font-weight:600; margin-top:8px;">Customer-owned item heat</div>
+            <div style="color:#64748b; margin-top:4px;">Current site: Joliet FC</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin:0;">
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; font-size:0.92rem;">
+          <div><div style="color:#64748b;">Active version</div><div style="margin-top:8px;"><span class="badge">v2026.04.15-02</span></div></div>
+          <div><div style="color:#64748b;">Last run</div><div style="margin-top:8px; font-weight:600;">2026-04-15 02:00 CST</div></div>
+          <div><div style="color:#64748b;">Customer scope</div><div style="margin-top:8px; font-weight:600;">All customers in site</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin:0 0 16px 0;">
+      <strong>展开后的定时设置面板</strong>
+      <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; margin-top:12px; font-size:0.92rem;">
+        <div><div style="color:#64748b; margin-bottom:6px;">Cadence</div><div class="btn-ghost" style="display:block; border-radius:10px;">Daily 02:00 CST</div></div>
+        <div><div style="color:#64748b; margin-bottom:6px;">Customer scope</div><div class="btn-ghost" style="display:block; border-radius:10px;">All customers in site</div></div>
+        <div><div style="color:#64748b; margin-bottom:6px;">Owner</div><div class="btn-ghost" style="display:block; border-radius:10px;">Slotting Planner</div></div>
+        <div><div style="color:#64748b; margin-bottom:6px;">Facility scope</div><div class="btn-ghost" style="display:block; border-radius:10px;">Current site only · Joliet FC</div></div>
+        <div><div style="color:#64748b; margin-bottom:6px;">Custom cron</div><div class="btn-ghost" style="display:block; border-radius:10px;">0 2 * * *</div></div>
+        <div><div style="color:#64748b; margin-bottom:6px;">Notify on completion</div><div class="btn-ghost" style="display:block; border-radius:10px;">ON</div></div>
+      </div>
+      <div style="margin-top:12px;"><button class="btn-primary">Save schedule</button><span class="btn-ghost">Cancel</span></div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:320px minmax(0,1fr) 360px; gap:16px; align-items:start;">
+      <div>
+        <div class="card" style="margin:0 0 16px 0;">
+          <strong>Filter Scope</strong>
+          <div style="margin-top:12px; font-size:0.92rem;">
+            <div style="margin-bottom:10px;"><div style="color:#64748b; margin-bottom:6px;">Customer</div><div class="btn-ghost" style="display:block; border-radius:10px;">All Customers</div></div>
+            <div style="margin-bottom:10px;"><div style="color:#64748b; margin-bottom:6px;">Zone Type</div><div class="btn-ghost" style="display:block; border-radius:10px;">All Zones</div></div>
+            <div style="margin-bottom:10px;"><div style="color:#64748b; margin-bottom:6px;">Category</div><div class="btn-ghost" style="display:block; border-radius:10px;">All Categories</div></div>
+            <div style="margin-bottom:10px;"><div style="color:#64748b; margin-bottom:6px;">Customer / SKU search</div><input placeholder="Hydra, SKU-2381, med..." style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:10px;"></div>
+            <div><span class="btn-ghost" style="display:block; text-align:left; border-radius:10px;">💾 Save review filter set</span></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin:0; font-size:0.92rem; color:#475569;">
+          <strong style="color:#0f172a;">Requirement Notes</strong>
+          <div style="margin-top:10px;">Facility is fixed by entry point. Customer is the real in-app business context for item heat review.</div>
+          <div style="margin-top:8px;">Each SKU is shown as customer-owned so developers can see the intended tenancy model.</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin:0;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:12px;">
+          <div>
+            <strong>Customer item heat review</strong>
+            <div style="font-size:0.9rem; color:#64748b; margin-top:4px;">Velocity, demand forecast, and VEN criticality blended into a customer-scoped heat model.</div>
+          </div>
+          <span class="badge">5 customer items in view</span>
+        </div>
+        <table style="width:100%; font-size:0.9rem; border-collapse:collapse;">
+          <tr><th>Customer / SKU</th><th>Description</th><th>Velocity</th><th>VEN</th><th>Forecast</th><th>W_item</th><th>Trend</th><th>Override</th></tr>
+          <tr><td>SKU-2381<br><span style="color:#64748b; font-size:0.82rem;">Hydra Retail</span></td><td>Insulated Sports Bottle 500ml<br><span style="color:#64748b; font-size:0.82rem;">Each Pick · Hydration</span></td><td>92</td><td>Vital</td><td>1240</td><td><strong>88.4</strong></td><td>▁▃▄▆▇█</td><td>Auto</td></tr>
+          <tr><td>SKU-9991<br><span style="color:#64748b; font-size:0.82rem;">MedSupply Direct</span></td><td>Emergency First Aid Kit<br><span style="color:#64748b; font-size:0.82rem;">Fast Access · Safety</span></td><td>30</td><td>Vital</td><td>50</td><td><strong>75.0 👤</strong></td><td>▂▂▃▃▃▃</td><td>Override</td></tr>
+        </table>
+      </div>
+
+      <div>
+        <div class="card" style="margin:0 0 16px 0;">
+          <strong>Selected customer item</strong>
+          <div style="margin-top:12px; font-size:0.92rem;">
+            <div style="font-size:1.1rem; font-weight:600; color:#0f172a;">Insulated Sports Bottle 500ml</div>
+            <div style="color:#2563eb; margin-top:4px;">Hydra Retail · SKU-2381</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;">
+              <div style="background:#f8fafc; border-radius:12px; padding:12px; border:1px solid #e2e8f0;"><div style="color:#64748b;">Current W_item</div><div style="font-size:1.3rem; font-weight:600; margin-top:6px;">88.4</div></div>
+              <div style="background:#f8fafc; border-radius:12px; padding:12px; border:1px solid #e2e8f0;"><div style="color:#64748b;">Forecast</div><div style="font-size:1.3rem; font-weight:600; margin-top:6px;">1240</div></div>
+            </div>
+            <div style="margin-top:12px; border:1px dashed #cbd5e1; border-radius:12px; padding:12px; color:#475569;">No manual override. This customer-owned SKU follows the weighted scoring model only.</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin:0 0 16px 0;">
+          <strong>Manual override</strong>
+          <div style="margin-top:12px; font-size:0.92rem;">
+            <div style="margin-bottom:10px;"><div style="color:#64748b; margin-bottom:6px;">Fixed W_item</div><input placeholder="0 - 100" style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:10px;"></div>
+            <div style="margin-bottom:10px;"><div style="color:#64748b; margin-bottom:6px;">Reason code / note</div><input placeholder="Customer SLA, launch promo, safety stock..." style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:10px;"></div>
+            <div><button class="btn-primary" style="width:48%;">Save override</button><span class="btn-ghost" style="width:48%; text-align:center; display:inline-block;">Restore auto</span></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin:0; font-size:0.92rem; color:#475569;">
+          <strong style="color:#0f172a;">Impact preview</strong>
+          <div style="margin-top:10px;">Customer tier movement: Hydra +12 / NorthPeak +5</div>
+          <div style="margin-top:8px;">Putaway impact: 126 receipts across 3 customers</div>
+          <div style="margin-top:8px;">Replenishment sensitivity: +3 customer pick faces</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:16px; display:flex; justify-content:space-between; gap:12px; border:1px dashed #cbd5e1; border-radius:14px; background:#f8fafc; padding:12px 16px; color:#475569;">
+      <div>✨ Last run completed at 02:00 CST with 342 impacted SKUs across 3 customers.</div>
+      <div>📈 Mockup intent: explain customer-scoped scoring behavior before backend implementation.</div>
+    </div>
+  </div>
+  <table class="table-desc">
+    <tr><th>区域</th><th>组件</th><th>功能与交互描述</th></tr>
+    <tr><td>顶部操作栏</td><td>Review impact、Schedule、Run now</td><td>配置页顶部提供手动执行与定时入口；“Review impact”明确引导用户去 History &amp; Impact 进行复核。</td></tr>
+    <tr><td>权重与摘要区</td><td>Velocity / Forecast / VEN 滑块、总权重徽章、版本摘要卡</td><td>上半区统一展示权重、运行时间与客户范围，不再依赖单独计算中心页面。</td></tr>
+    <tr><td>定时设置面板</td><td>Cadence、Customer scope、Owner、Facility scope、Custom cron、通知开关</td><td>点击 Schedule 后以内联卡片展开；逻辑上仍然是 item heat 自己维护的运行计划。</td></tr>
+    <tr><td>左侧筛选区</td><td>Customer、Zone Type、Category、Customer / SKU search、保存筛选</td><td>按客户、库区类型、品类和关键字过滤；突出 customer ownership 是主要业务上下文。</td></tr>
+    <tr><td>中间主表</td><td>Customer item heat review</td><td>以 customer + SKU 为主键展示描述、velocity、VEN、forecast、W_item、趋势与 override 状态；选中行与右侧明细联动。</td></tr>
+    <tr><td>右侧详情区</td><td>Selected customer item、Manual override、Impact preview</td><td>用于查看当前 SKU 的核心指标、录入人工分值与预览对 Putaway / Replenishment 的影响。</td></tr>
+    <tr><td>底部状态栏</td><td>运行结果提示、mockup intent</td><td>提供页面级反馈，提醒用户这是 customer-scoped scoring 行为说明页。</td></tr>
+  </table>
+  <div class="formula-box">
+    <div>$$ W_{item} = \alpha \cdot V_{velocity} + \beta \cdot S_{Forecast} + \gamma \cdot V_{VEN} $$</div>
+    <div class="explain">
+      <strong>📐 公式说明：</strong><br/>
+      • $V_{velocity}$：综合流速得分，基于近90天出库频次与出库量归一化至[0,100]。<br/>
+      • $S_{Forecast}$：预测拣货量 Min-Max 归一化，$S_{Forecast} = 100 \times \frac{forecast - min}{max - min}$。<br/>
+      • $V_{VEN}$：Vital=100，Essential=70，Non-essential=30；若业务未启用 VEN 则 $\gamma=0$。<br/>
+      • 约束：$\alpha+\beta+\gamma=1$，默认 (0.6, 0.3, 0.1)。人工覆盖值优先级高于自动计算值。
+    </div>
+  </div>
+
+  <!-- 3.2 库位价值配置 -->
+  <h3>3.2 页面：库位价值配置</h3>
+  <div class="page-mock">
+    <div class="mock-header"><span>📍 Location Value Configuration · 当前站点 Joliet FC</span><span><span class="btn-ghost">👁️ Review impact</span><span class="btn-ghost">⏰ Schedule</span><button class="btn-primary">▶ Run now</button></span></div>
+
+    <div style="display:grid; grid-template-columns:1.25fr 0.75fr; gap:16px; margin-bottom:16px;">
+      <div class="card" style="margin:0;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px;">
+          <strong>Weight controls</strong>
+          <div>
+            <span class="badge">Total 100%</span>
+            <span class="badge">Next run 2026-04-16 03:00 CST</span>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(4, 1fr) 220px; gap:16px; align-items:start;">
+          <div><div style="display:flex; justify-content:space-between; font-size:0.9rem;"><span>Distance</span><strong>50%</strong></div><input type="range" value="50" style="width:100%;"></div>
+          <div><div style="display:flex; justify-content:space-between; font-size:0.9rem;"><span>Level</span><strong>20%</strong></div><input type="range" value="20" style="width:100%;"></div>
+          <div><div style="display:flex; justify-content:space-between; font-size:0.9rem;"><span>Accessibility</span><strong>20%</strong></div><input type="range" value="20" style="width:100%;"></div>
+          <div><div style="display:flex; justify-content:space-between; font-size:0.9rem;"><span>Available cube</span><strong>10%</strong></div><input type="range" value="10" style="width:100%;"></div>
+          <div style="background:#f8fafc; border-radius:14px; padding:14px; border:1px solid #e2e8f0; font-size:0.9rem;">
+            <div style="color:#64748b;">Model summary</div>
+            <div style="font-size:1.05rem; font-weight:600; margin-top:8px;">Customer + Public VLG mix</div>
+            <div style="color:#64748b; margin-top:4px;">Current site: Joliet FC</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin:0;">
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; font-size:0.92rem;">
+          <div><div style="color:#64748b;">Active version</div><div style="margin-top:8px;"><span class="badge">v2026.04.15-02</span></div></div>
+          <div><div style="color:#64748b;">Last run</div><div style="margin-top:8px; font-weight:600;">2026-04-15 03:00 CST</div></div>
+          <div><div style="color:#64748b;">Customer scope</div><div style="margin-top:8px; font-weight:600;">All customers in site</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin:0 0 16px 0;">
+      <strong>展开后的定时设置面板</strong>
+      <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; margin-top:12px; font-size:0.92rem;">
+        <div><div style="color:#64748b; margin-bottom:6px;">Cadence</div><div class="btn-ghost" style="display:block; border-radius:10px;">Daily 03:00 CST</div></div>
+        <div><div style="color:#64748b; margin-bottom:6px;">Customer scope</div><div class="btn-ghost" style="display:block; border-radius:10px;">All customers in site</div></div>
+        <div><div style="color:#64748b; margin-bottom:6px;">Owner</div><div class="btn-ghost" style="display:block; border-radius:10px;">Slotting Planner</div></div>
+        <div><div style="color:#64748b; margin-bottom:6px;">Facility scope</div><div class="btn-ghost" style="display:block; border-radius:10px;">Current site only · Joliet FC</div></div>
+        <div><div style="color:#64748b; margin-bottom:6px;">Custom cron</div><div class="btn-ghost" style="display:block; border-radius:10px;">0 3 * * *</div></div>
+        <div><div style="color:#64748b; margin-bottom:6px;">Notify on completion</div><div class="btn-ghost" style="display:block; border-radius:10px;">ON</div></div>
+      </div>
+      <div style="margin-top:12px;"><button class="btn-primary">Save schedule</button><span class="btn-ghost">Cancel</span></div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:320px minmax(0,1fr) 320px; gap:16px; align-items:start;">
+      <div>
+        <div class="card" style="margin:0 0 16px 0;">
+          <strong>Filter Scope</strong>
+          <div style="margin-top:12px; font-size:0.92rem;">
+            <div style="margin-bottom:10px;"><div style="color:#64748b; margin-bottom:6px;">Customer</div><div class="btn-ghost" style="display:block; border-radius:10px;">All Customers</div></div>
+            <div style="margin-bottom:10px;"><div style="color:#64748b; margin-bottom:6px;">VLG type</div><div class="btn-ghost" style="display:block; border-radius:10px;">All VLG types</div></div>
+            <div style="margin-bottom:10px;"><div style="color:#64748b; margin-bottom:6px;">Suitability</div><div class="btn-ghost" style="display:block; border-radius:10px;">All Suitability</div></div>
+            <div style="margin-bottom:10px;"><div style="color:#64748b; margin-bottom:6px;">Location / VLG search</div><input placeholder="A-01, HYDRA-PICK-A, public..." style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:10px;"></div>
+            <div style="margin-bottom:10px;"><div style="color:#64748b; margin-bottom:6px;">Golden level</div><div class="btn-ghost" style="display:block; border-radius:10px;">Level 2</div></div>
+            <div><span class="btn-ghost" style="display:block; text-align:left; border-radius:10px;">💾 Save review filter set</span></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin:0; font-size:0.92rem; color:#475569;">
+          <strong style="color:#0f172a;">Requirement Notes</strong>
+          <div style="margin-top:10px;">Facility is fixed by entry point. The meaningful in-app context is customer ownership and VLG type.</div>
+          <div style="margin-top:8px;">Locations can be customer-assigned or public; that relationship should remain visible across the product.</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card" style="margin:0 0 16px 0;">
+          <strong>GIS layout controls</strong>
+          <div style="display:grid; grid-template-columns:2fr repeat(4, 1fr); gap:12px; margin-top:12px; font-size:0.92rem; align-items:end;">
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:12px;"><div style="color:#64748b;">Facility context</div><div style="font-weight:600; margin-top:4px;">Current site · Joliet FC</div></div>
+            <div><div style="color:#64748b; margin-bottom:6px;">Exit X</div><input value="14" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:10px;"></div>
+            <div><div style="color:#64748b; margin-bottom:6px;">Exit Y</div><input value="38" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:10px;"></div>
+            <div><span class="btn-ghost" style="display:block; text-align:center; border-radius:10px;">🎯 Set on map</span></div>
+            <div><span class="btn-ghost" style="display:block; text-align:center; border-radius:10px;">📤 Upload blueprint</span></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin:0 0 16px 0;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+            <div>
+              <strong>Current facility layout</strong>
+              <div style="font-size:0.9rem; color:#64748b; margin-top:4px;">Professional warehouse GIS-style slot map with aisle racks, dock lanes, and customer/public VLG overlays.</div>
+            </div>
+            <div>
+              <span class="btn-ghost">Score</span><span class="btn-ghost">VLG</span><span class="btn-ghost">Customer</span><span class="btn-ghost">🧩 Batch edit</span><span class="btn-ghost">－</span><span class="btn-ghost">100%</span><span class="btn-ghost">＋</span>
+            </div>
+          </div>
+
+          <div style="overflow-x:auto; border:1px solid #cbd5e1; border-radius:16px; background:#e2e8f0; padding:16px;">
+            <div style="min-width:920px; height:620px; position:relative; overflow:hidden; border:1px solid #cbd5e1; border-radius:16px; background:#f8fafc;">
+              <div style="position:absolute; left:0; top:0; bottom:0; width:96px; background:#0f172a; color:white; padding:16px;">
+                <div style="font-weight:600;">Outbound</div>
+                <div style="margin-top:8px; font-size:12px; color:#cbd5e1;">Dock line</div>
+                <div style="position:absolute; left:16px; bottom:20px; font-size:12px; background:rgba(16,185,129,0.18); color:#a7f3d0; padding:8px 10px; border-radius:10px;">📍 Door 02</div>
+              </div>
+              <div style="position:absolute; left:96px; right:0; top:0; height:64px; background:rgba(255,255,255,0.9); border-bottom:1px solid #cbd5e1; padding:14px 18px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+                  <div><div style="font-weight:600;">Joliet FC · Slot Map Layer</div><div style="font-size:12px; color:#64748b; margin-top:2px;">Layer: score heat / VLG ownership / customer overlay</div></div>
+                  <div style="font-size:12px; color:#64748b;">Cross-aisle path · Pick module · Reserve module</div>
+                </div>
+              </div>
+              <div style="position:absolute; left:96px; right:0; top:64px; height:40px; background:rgba(226,232,240,0.8); border-bottom:1px dashed #cbd5e1; padding:10px 18px; font-size:12px; color:#475569;">Main travel spine · forklifts and replenishment movement</div>
+              <div style="position:absolute; left:120px; right:24px; top:132px; bottom:24px; display:grid; grid-template-columns:repeat(4, 1fr); gap:16px;">
+                <div style="border:1px solid #cbd5e1; border-radius:14px; background:rgba(255,255,255,0.85); padding:12px;"><div style="display:flex; justify-content:space-between;"><strong>Aisle A</strong><span class="badge">Module 1</span></div><div style="margin-top:12px; display:grid; grid-template-columns:40px repeat(4, 1fr); gap:6px; font-size:11px;"><div style="text-align:center; color:#64748b;">01</div><div style="background:#dcfce7; border:1px solid #16a34a; border-radius:8px; padding:6px;">A-01-01-2<br>S 95</div><div style="background:#e0e7ff; border:1px solid #2563eb; border-radius:8px; padding:6px;">A-01-02-2<br>Public</div><div style="background:#f1f5f9; border:1px dashed #cbd5e1; border-radius:8px;"></div><div style="background:#f1f5f9; border:1px dashed #cbd5e1; border-radius:8px;"></div></div></div>
+                <div style="border:1px solid #cbd5e1; border-radius:14px; background:rgba(255,255,255,0.85); padding:12px;"><div style="display:flex; justify-content:space-between;"><strong>Aisle B</strong><span class="badge">Module 2</span></div><div style="margin-top:12px; display:grid; grid-template-columns:40px repeat(4, 1fr); gap:6px; font-size:11px;"><div style="text-align:center; color:#64748b;">03</div><div style="background:#fef3c7; border:1px solid #f59e0b; border-radius:8px; padding:6px;">B-03-04-1<br>S 72</div><div style="background:#ede9fe; border:1px solid #8b5cf6; border-radius:8px; padding:6px;">B-02-01-2<br>Hydra</div><div style="background:#f1f5f9; border:1px dashed #cbd5e1; border-radius:8px;"></div><div style="background:#f1f5f9; border:1px dashed #cbd5e1; border-radius:8px;"></div></div></div>
+                <div style="border:1px solid #cbd5e1; border-radius:14px; background:rgba(255,255,255,0.85); padding:12px;"><div style="display:flex; justify-content:space-between;"><strong>Aisle C</strong><span class="badge">Module 3</span></div><div style="margin-top:12px; display:grid; grid-template-columns:40px repeat(4, 1fr); gap:6px; font-size:11px;"><div style="text-align:center; color:#64748b;">05</div><div style="background:#fee2e2; border:1px solid #ef4444; border-radius:8px; padding:6px;">C-05-02-1<br>S 59</div><div style="background:#e0e7ff; border:1px solid #2563eb; border-radius:8px; padding:6px;">C-04-03-2<br>Public</div><div style="background:#f1f5f9; border:1px dashed #cbd5e1; border-radius:8px;"></div><div style="background:#f1f5f9; border:1px dashed #cbd5e1; border-radius:8px;"></div></div></div>
+                <div style="border:1px solid #cbd5e1; border-radius:14px; background:rgba(255,255,255,0.85); padding:12px;"><div style="display:flex; justify-content:space-between;"><strong>Aisle D</strong><span class="badge">Module 4</span></div><div style="margin-top:12px; display:grid; grid-template-columns:40px repeat(4, 1fr); gap:6px; font-size:11px;"><div style="text-align:center; color:#64748b;">07</div><div style="background:#fee2e2; border:1px solid #ef4444; border-radius:8px; padding:6px;">D-07-01-3<br>S 30</div><div style="background:#ede9fe; border:1px solid #8b5cf6; border-radius:8px; padding:6px;">D-06-04-1<br>NorthPeak</div><div style="background:#f1f5f9; border:1px dashed #cbd5e1; border-radius:8px;"></div><div style="background:#f1f5f9; border:1px dashed #cbd5e1; border-radius:8px;"></div></div></div>
+              </div>
+              <div style="position:absolute; left:128px; bottom:16px; width:220px; background:rgba(255,255,255,0.92); border:1px solid #cbd5e1; border-radius:14px; padding:12px; font-size:12px;">
+                <div style="font-weight:600; margin-bottom:8px;">Legend</div>
+                <div style="margin-bottom:6px;">🟪 Customer-assigned VLG</div>
+                <div style="margin-bottom:6px;">🟦 Public VLG</div>
+                <div style="margin-bottom:6px;">🔴 Override present</div>
+                <div>🟩 High score slot</div>
+              </div>
+              <div style="position:absolute; right:16px; bottom:16px; width:240px; background:rgba(255,255,255,0.92); border:1px solid #cbd5e1; border-radius:14px; padding:12px; font-size:12px;">
+                <div style="font-weight:600; margin-bottom:8px;">Map inspector</div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:6px;"><span>Selected</span><strong>A-01-01-2</strong></div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:6px;"><span>VLG</span><strong>HYDRA-PICK-A</strong></div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:6px;"><span>Owner</span><strong>Hydra Retail</strong></div>
+                <div style="display:flex; justify-content:space-between;"><span>Travel / cube</span><strong>96 / 82%</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin:0;">
+          <strong>Location score table</strong>
+          <div style="overflow-x:auto; margin-top:12px;">
+            <table style="min-width:760px; width:100%; font-size:0.9rem; border-collapse:collapse;">
+              <tr><th>Location / VLG</th><th>Travel</th><th>Level</th><th>Access</th><th>Avail. cube</th><th>W_loc</th><th>Mode</th></tr>
+              <tr><td>A-01-01-2<br><span style="color:#64748b; font-size:0.82rem;">HYDRA-PICK-A · Hydra Retail</span></td><td>96</td><td>100</td><td>95</td><td>82%</td><td><strong>94.6</strong></td><td>Customer-assigned</td></tr>
+              <tr><td>A-03-02-2<br><span style="color:#64748b; font-size:0.82rem;">PUBLIC-PICK-A · Public shared</span></td><td>92</td><td>100</td><td>88</td><td>76%</td><td><strong>90.4</strong></td><td>Public</td></tr>
+              <tr><td>D-07-01-3<br><span style="color:#64748b; font-size:0.82rem;">MEDSUPPLY-SECURE · MedSupply Direct</span></td><td>30</td><td>54</td><td>52</td><td>75%</td><td><strong>30.0 👤</strong></td><td>Customer-assigned</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card" style="margin:0 0 16px 0;">
+          <strong>Selected location</strong>
+          <div style="margin-top:12px; font-size:0.92rem;">
+            <div style="font-size:1.1rem; font-weight:600; color:#0f172a;">A-01-01-2</div>
+            <div style="color:#64748b; margin-top:4px;">HYDRA-PICK-A · Customer-assigned</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;">
+              <div style="background:#f8fafc; border-radius:12px; padding:12px; border:1px solid #e2e8f0;"><div style="color:#64748b;">Travel score</div><div style="font-size:1.3rem; font-weight:600; margin-top:6px;">96</div></div>
+              <div style="background:#f8fafc; border-radius:12px; padding:12px; border:1px solid #e2e8f0;"><div style="color:#64748b;">Effective W_loc</div><div style="font-size:1.3rem; font-weight:600; margin-top:6px;">94.6</div></div>
+            </div>
+            <div style="margin-top:12px; border:1px dashed #cbd5e1; border-radius:12px; padding:12px; color:#475569;">Customer owner: Hydra Retail. This VLG is reserved for customer-specific storage logic.</div>
+            <div style="margin-top:12px; border:1px dashed #cbd5e1; border-radius:12px; padding:12px; color:#475569;">No override in place. Floor value follows automated calculation.</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin:0 0 16px 0;">
+          <strong>Manual override</strong>
+          <div style="margin-top:12px; font-size:0.92rem;">
+            <div style="margin-bottom:10px;"><div style="color:#64748b; margin-bottom:6px;">Fixed W_loc</div><input placeholder="0 - 100" style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:10px;"></div>
+            <div style="margin-bottom:10px;"><div style="color:#64748b; margin-bottom:6px;">Reason</div><input placeholder="Customer reserve, public overflow, hazmat hold..." style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:10px;"></div>
+            <div><button class="btn-primary" style="width:48%;">Apply override</button><span class="btn-ghost" style="width:48%; text-align:center; display:inline-block;">Restore auto</span></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin:0; font-size:0.92rem; color:#475569;">
+          <strong style="color:#0f172a;">Mockup guidance</strong>
+          <div style="margin-top:10px;">Customer-assigned and public VLG context should stay visible anywhere a location is scored or recommended.</div>
+          <div style="margin-top:8px;">Location value run queued for current site context. Review VLG impacts in Computation History &amp; Impact.</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:16px; border:1px dashed #cbd5e1; border-radius:14px; background:#f8fafc; padding:12px 16px; color:#475569;">✨ Location value run queued for current site context. Review VLG impacts in Computation History &amp; Impact.</div>
+  </div>
+  <table class="table-desc">
+    <tr><th>区域</th><th>组件</th><th>功能与交互描述</th></tr>
+    <tr><td>顶部操作栏</td><td>Review impact、Schedule、Run now</td><td>保留原有计算与影响分析逻辑，但 UI 改为更清晰的主操作区；操作按钮固定放在标题栏右侧。</td></tr>
+    <tr><td>权重与摘要区</td><td>四个权重滑块、总权重徽章、下次运行时间、版本摘要卡</td><td>在页面顶部集中呈现权重配置与版本信息；用户无需进入下方详情区即可查看当前版本、最近运行时间与客户范围。</td></tr>
+    <tr><td>定时设置面板</td><td>Cadence、Customer scope、Owner、Facility scope、Custom cron、通知开关</td><td>点击 Schedule 后以独立配置面板展开；仅更新配置方式的视觉组织，不改变原有定时任务逻辑。</td></tr>
+    <tr><td>左侧筛选区</td><td>Customer、VLG type、Suitability、搜索框、Golden level、保存筛选</td><td>筛选条件集中在单独侧栏，支持按客户归属、VLG 类型和 suitability 联合过滤；保留“保存 review filter set”入口。</td></tr>
+    <tr><td>需求说明区</td><td>Requirement Notes</td><td>直接展示“站点由入口决定、客户归属和 VLG 类型是核心上下文”的 UI 提示，减少用户切换页面查阅规则说明。</td></tr>
+    <tr><td>GIS 控制区</td><td>Facility context、Exit X/Y、Set on map、Upload blueprint</td><td>将地图前置控制项独立成一张卡片，避免与地图画布混排；延续原有出口坐标与蓝图上传交互。</td></tr>
+    <tr><td>中心地图画布</td><td>可切换 Score/VLG/Customer 图层、Batch edit、缩放、GIS 风格仓库图、图例、Map inspector</td><td>库位图升级为专业仓内 GIS 风格视图，展示 dock line、travel spine、aisle module、customer/public VLG overlay；支持横向滚动承载大画布，避免与下方列表发生视觉重叠。</td></tr>
+    <tr><td>下方分数表</td><td>Location score table</td><td>表格放在地图卡片下方并提供横向滚动，列出 Location/VLG、Travel、Level、Access、Avail. cube、W_loc、Mode；与地图选中状态联动。</td></tr>
+    <tr><td>右侧详情区</td><td>Selected location、Travel score、Effective W_loc、owner/VLG 说明</td><td>选中库位后在右栏展示关键摘要，强化当前库位归属、用途和有效分值的阅读效率。</td></tr>
+    <tr><td>人工覆盖区</td><td>Fixed W_loc、Reason、Apply override、Restore auto</td><td>保留手工覆盖能力，但将输入与操作集中在右栏；与当前选中库位的详情相邻，减少操作跳转。</td></tr>
+    <tr><td>底部状态栏</td><td>全宽状态消息</td><td>新增页面级状态反馈条，用于提示运行、保存、恢复等操作结果；仅为 UI 反馈增强，不改变原有业务流程。</td></tr>
+  </table>
+  <div class="formula-box">
+    <div>$$ W_{loc} = w_d \cdot f(D_{dist}) + w_l \cdot W_{level} + w_a \cdot A_{access} + w_c \cdot C_{score} $$</div>
+    <div class="explain">
+      <strong>📐 公式说明：</strong><br/>
+      • $D_{dist} = |x - x_0| + |y - y_0|$，曼哈顿距离；$f(D_{dist}) = 100 \times (1 - \frac{D_{dist}}{D_{max}})$。<br/>
+      • $W_{level}$：黄金层100，由 UI 配置层级基准。<br/>
+      • $A_{access}$：近主巷道=100，否则=60。<br/>
+      • $C_{score} = 100 \times \frac{当前可用体积}{库位总体积}$。<br/>
+      • 权重约束 $w_d+w_l+w_a+w_c=1$，默认 (0.5,0.2,0.2,0.1)。人工覆盖值直接替换自动计算结果。
+    </div>
+  </div>
+
+  <!-- 3.3 Matching Policy -->
+  <h3>3.3 页面：Matching Policy</h3>
+  <div class="page-mock">
+    <div class="mock-header"><span>🔗 Matching Policy · 当前站点 Joliet FC</span><span><span class="btn-ghost">👁️ Review impact</span><span class="btn-ghost">📋 Restore defaults</span><button class="btn-primary">🛡️ Save &amp; apply</button></span></div>
+    <div style="display:grid; grid-template-columns:1.25fr 0.75fr; gap:16px; margin-bottom:16px;">
+      <div class="card" style="margin:0;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px;">
+          <strong>Threshold controls</strong>
+          <div><span class="badge">3 × 3 policy matrix</span><span class="badge">Customer + VLG aware</span></div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr 220px; gap:16px; align-items:start;">
+          <div>
+            <div style="margin-bottom:16px;"><div style="display:flex; justify-content:space-between; font-size:0.9rem;"><span>Item high threshold</span><strong>≥ 80</strong></div><input type="range" value="80" style="width:100%;"></div>
+            <div><div style="display:flex; justify-content:space-between; font-size:0.9rem;"><span>Item medium floor</span><strong>50</strong></div><input type="range" value="50" style="width:100%;"></div>
+          </div>
+          <div>
+            <div style="margin-bottom:16px;"><div style="display:flex; justify-content:space-between; font-size:0.9rem;"><span>Location golden threshold</span><strong>≥ 80</strong></div><input type="range" value="80" style="width:100%;"></div>
+            <div><div style="display:flex; justify-content:space-between; font-size:0.9rem;"><span>Location silver floor</span><strong>50</strong></div><input type="range" value="50" style="width:100%;"></div>
+          </div>
+          <div style="background:#f8fafc; border-radius:14px; padding:14px; border:1px solid #e2e8f0; font-size:0.9rem;">
+            <div style="color:#64748b;">Policy summary</div>
+            <div style="margin-top:10px;"><div style="color:#64748b;">Customer-scoped assignments</div><div style="font-weight:600;">2 active pinned pairs</div></div>
+            <div style="margin-top:10px;"><div style="color:#64748b;">Public fallback routes</div><div style="font-weight:600;">4 available policy paths</div></div>
+            <div style="margin-top:10px;"><div style="color:#64748b;">Blocked cross-customer routes</div><div style="font-weight:600;">2 critical combinations</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="margin:0;">
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; font-size:0.92rem;">
+          <div><div style="color:#64748b;">Policy version</div><div style="margin-top:8px;"><span class="badge">v2026.04.15-02</span></div></div>
+          <div><div style="color:#64748b;">Current site</div><div style="margin-top:8px; font-weight:600;">Joliet FC</div></div>
+          <div><div style="color:#64748b;">Pinned customer SKUs</div><div style="margin-top:8px; font-weight:600;">2</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:320px minmax(0,1fr) 360px; gap:16px; align-items:start;">
+      <div>
+        <div class="card" style="margin:0 0 16px 0;">
+          <strong>Filter Scope</strong>
+          <div style="margin-top:12px; font-size:0.92rem;">
+            <div style="margin-bottom:10px;"><div style="color:#64748b; margin-bottom:6px;">Search customer assignments</div><input placeholder="Customer, SKU, VLG" style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:10px;"></div>
+            <div style="border:1px dashed #cbd5e1; border-radius:12px; padding:12px; color:#475569;">Facility is fixed by entry point. Policy filtering is about customer ownership and VLG visibility, not facility switching.</div>
+          </div>
+        </div>
+        <div class="card" style="margin:0; font-size:0.92rem; color:#475569;">
+          <strong style="color:#0f172a;">Requirement Notes</strong>
+          <div style="margin-top:10px;">Matching Policy is still a configuration page, but it now makes customer-specific assignment and public VLG fallback explicit.</div>
+          <div style="margin-top:8px;">Threshold controls remain global to the current facility context.</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card" style="margin:0 0 16px 0;">
+          <strong>Item-to-location policy matrix</strong>
+          <div style="overflow:auto; margin-top:12px; border:1px solid #e2e8f0; border-radius:14px;">
+            <table style="width:100%; text-align:center; border-collapse:collapse; font-size:0.9rem;">
+              <tr><th>Item grade \ Location grade</th><th>Golden ≥ 80</th><th>Silver 50 - 79</th><th>Bronze &lt; 50</th></tr>
+              <tr><td>High value ≥ 80</td><td style="background:#d1fae5;">Preferred</td><td style="background:#fef3c7;">Allowed</td><td style="background:#fee2e2;">Blocked</td></tr>
+              <tr><td>Medium value 50 - 79</td><td style="background:#fef3c7;">Allowed</td><td style="background:#d1fae5;">Preferred</td><td style="background:#fef3c7;">Allowed</td></tr>
+              <tr><td>Low value &lt; 50</td><td style="background:#fee2e2;">Blocked</td><td style="background:#fef3c7;">Allowed</td><td style="background:#d1fae5;">Preferred</td></tr>
+            </table>
+          </div>
+          <div style="margin-top:10px; font-size:0.9rem; color:#475569;">Click a cell to cycle between Preferred, Allowed, and Blocked. Use fixed assignments to bind customer-owned SKUs to customer-assigned VLGs when needed.</div>
+        </div>
+
+        <div class="card" style="margin:0;">
+          <strong>Rule test tool</strong>
+          <div style="margin-top:12px; font-size:0.92rem;">
+            <div style="margin-bottom:10px;"><div style="color:#64748b; margin-bottom:6px;">Customer / SKU scenario</div><div class="btn-ghost" style="display:block; border-radius:10px;">Hydra Retail / SKU-2381</div></div>
+            <div style="border:1px solid #e2e8f0; border-radius:12px; padding:12px; margin-bottom:10px;"><strong>A-01-06-2</strong> <span class="badge">PUBLIC-PICK-A</span><div style="color:#64748b; margin-top:6px;">Preferred public VLG because no dedicated Hydra lane is blocked.</div></div>
+            <div style="border:1px solid #e2e8f0; border-radius:12px; padding:12px;"><strong>B-03-04-1</strong> <span class="badge">NORTHPEAK-RESERVE</span><div style="color:#64748b; margin-top:6px;">Blocked because another customer VLG is reserved.</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card" style="margin:0 0 16px 0;">
+          <strong>Fixed assignments</strong>
+          <table style="width:100%; margin-top:12px; font-size:0.9rem;">
+            <tr><th>Customer / SKU</th><th>VLG / Location</th><th>Action</th></tr>
+            <tr><td>MedSupply Direct / SKU-9991</td><td>MEDSUPPLY-FAST / A-01-01-2</td><td>Remove</td></tr>
+            <tr><td>NorthPeak Tools / SKU-6024</td><td>NORTHPEAK-RESERVE / B-03-04-1</td><td>Remove</td></tr>
+          </table>
+          <div style="margin-top:12px; border:1px dashed #cbd5e1; border-radius:12px; padding:12px; font-size:0.92rem;">
+            <div style="margin-bottom:8px;">Customer / SKU / Assigned VLG / Pinned location / Reason</div>
+            <button class="btn-primary">Add fixed assignment</button>
+          </div>
+        </div>
+        <div class="card" style="margin:0; font-size:0.92rem; color:#475569;">
+          <strong style="color:#0f172a;">Mockup guidance</strong>
+          <div style="margin-top:10px;">Same layout family as the other configuration pages, but customer/VLG relationships are the core concept instead of scheduling.</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:16px; border:1px dashed #cbd5e1; border-radius:14px; background:#f8fafc; padding:12px 16px; color:#475569;">✨ Matching Policy now makes customer ownership and customer/public VLG relationships explicit.</div>
+  </div>
+  <table class="table-desc">
+    <tr><th>区域</th><th>组件</th><th>功能与交互描述</th></tr>
+    <tr><td>顶部操作栏</td><td>Review impact、Restore defaults、Save &amp; apply</td><td>以配置页方式直接保存策略，不再通过独立计算中心触发；影响复核统一回到 History &amp; Impact。</td></tr>
+    <tr><td>阈值设置区</td><td>Item / Location threshold controls</td><td>用滑块定义 item grade 与 location grade 的分界线，矩阵标签同步变化。</td></tr>
+    <tr><td>中心矩阵</td><td>3 × 3 policy matrix</td><td>用户可在 Preferred / Allowed / Blocked 之间循环切换，用于表达 customer-owned items 与 customer/public VLG 的匹配规则。</td></tr>
+    <tr><td>规则测试工具</td><td>Customer / SKU scenario tester</td><td>即时展示推荐库位、VLG 与原因说明，帮助运营人员理解“为何推荐 / 为何阻止”。</td></tr>
+    <tr><td>固定指派</td><td>Fixed assignments table + add form</td><td>保留 customer-specific 最高优先级绑定，优先于矩阵过滤。</td></tr>
+  </table>
+
+  <!-- 3.4 Computation -->
+  <h3>3.4 页面：History &amp; Impact</h3>
+  <div class="page-mock">
+    <div class="mock-header"><span>📈 Computation History &amp; Impact · Canonical review page</span><span><span class="btn-ghost">🔄 Compare selected</span><span class="btn-ghost">⬇️ Export report</span><button class="btn-primary">🛡️ Apply to production</button></span></div>
+    <div class="card-grid" style="margin-top:0;">
+      <div class="card"><strong>Item heat schedule</strong><br>Daily · 02:00 CST · Current site<br><span style="color:#64748b;">Customer scope: all customers in Joliet FC</span></div>
+      <div class="card"><strong>Location value schedule</strong><br>Daily · 03:00 CST · Current site<br><span style="color:#64748b;">Reviews customer-assigned vs public VLG changes</span></div>
+      <div class="card"><strong>Changed items</strong><br>342</div>
+      <div class="card"><strong>Changed locations</strong><br>1,203</div>
+      <div class="card"><strong>Impacted customers</strong><br>3</div>
+      <div class="card"><strong>Public VLG changes</strong><br>6</div>
+    </div>
+    <div style="display:grid; grid-template-columns:320px minmax(0,1fr); gap:16px; margin-top:16px; align-items:start;">
+      <div class="card" style="margin:0;">
+        <strong>Version list</strong>
+        <div style="margin-top:12px; display:grid; gap:10px;">
+          <div style="border:1px solid #93c5fd; background:#eff6ff; border-radius:12px; padding:12px;"><strong>v2026.04.15-02</strong><br><span style="color:#64748b;">Full · 04/15 02:00 · 342 item deltas · 3 customers</span></div>
+          <div style="border:1px solid #e2e8f0; border-radius:12px; padding:12px;"><strong>v2026.04.14-01</strong><br><span style="color:#64748b;">Item · 04/14 13:00</span></div>
+          <div style="border:1px solid #e2e8f0; border-radius:12px; padding:12px;"><strong>v2026.04.13-03</strong><br><span style="color:#64748b;">Location · 04/13 11:30</span></div>
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:1.1fr 0.9fr; gap:16px;">
+        <div class="card" style="margin:0;">
+          <strong>Top deltas</strong>
+          <table style="width:100%; margin-top:12px; font-size:0.9rem;">
+            <tr><th>Subject</th><th>Type</th><th>From</th><th>To</th><th>Notes</th></tr>
+            <tr><td>Hydra Retail / SKU-2381</td><td>W_item</td><td>81.3</td><td>88.4</td><td>Forecast trend increased customer heat tier</td></tr>
+            <tr><td>PUBLIC-BULK-01 / A-01-12</td><td>W_loc</td><td>85.0</td><td>92.5</td><td>Public fallback lane reweighted after dock path update</td></tr>
+          </table>
+        </div>
+        <div>
+          <div class="card" style="margin:0 0 16px 0;"><strong>Compare versions</strong><div style="margin-top:12px; color:#475569;">Primary version: v2026.04.15-02<br>Comparison version: v2026.04.14-01</div></div>
+          <div class="card" style="margin:0;"><strong>Promotion controls</strong><div style="margin-top:12px;"><div class="btn-ghost" style="display:block; margin-bottom:8px; border-radius:10px;">Generate relocation draft</div><div class="btn-ghost" style="display:block; border-radius:10px;">Roll back to version</div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <table class="table-desc">
+    <tr><th>区域</th><th>组件</th><th>功能与交互描述</th></tr>
+    <tr><td>顶部工具栏</td><td>Compare selected、Export report、Apply to production</td><td>History &amp; Impact 是统一复核页，承担 compare / export / apply，不再由独立计算中心负责发布动作。</td></tr>
+    <tr><td>顶部摘要卡</td><td>Item / Location schedule、changed items、changed locations、impacted customers、public VLG changes</td><td>把 schedule 摘要和结果 KPI 放在同一屏，帮助用户在 review 时直接理解上下游影响。</td></tr>
+    <tr><td>左侧版本区</td><td>Version list</td><td>以卡片列表形式选择版本，突出 active / review / archived 状态与 scope。</td></tr>
+    <tr><td>右侧分析区</td><td>Top deltas、Compare versions、Promotion controls</td><td>复核页聚合 customer-scoped 变更、public VLG 行为变化、草案生成和回滚入口。</td></tr>
+  </table>
+
+  <!-- 4 Execution -->
+  <h2>4. Execution：推荐与触发解释层</h2>
+  <p>Execution 在当前实现中不是纯 API 占位，而是两张可解释 UI：Putaway Recommendation 与 Replenishment Trigger。它们用于明确展示 customer ownership、customer-assigned VLG、public fallback 和触发逻辑如何影响执行建议。</p>
+
+  <h3>4.1 页面：Putaway Recommendation</h3>
+  <div class="page-mock">
+    <div class="mock-header"><span>📦 Putaway Recommendation</span><span><span class="btn-ghost">Refresh reasons</span><button class="btn-primary">✅ Confirm putaway</button></span></div>
+    <div style="display:grid; grid-template-columns:360px minmax(0,1fr); gap:16px;">
+      <div class="card" style="margin:0;">
+        <strong>Inbound receipts</strong>
+        <div style="margin-top:12px;"><input placeholder="Search customer, ASN, or SKU" style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:10px;"></div>
+        <div style="margin-top:12px; border:1px solid #93c5fd; background:#eff6ff; border-radius:12px; padding:12px;"><strong>ASN-24015</strong> <span class="badge">Preferred public VLG match</span><br><span style="color:#475569;">Hydra Retail · SKU-2381 · 480 units · PUBLIC-PICK-A</span></div>
+        <div style="margin-top:10px; border:1px solid #e2e8f0; border-radius:12px; padding:12px;"><strong>ASN-24016</strong> <span class="badge">Customer-assigned VLG</span><br><span style="color:#475569;">MedSupply Direct · SKU-9991</span></div>
+      </div>
+      <div>
+        <div class="card" style="margin:0 0 16px 0;"><strong>Receipt detail</strong><div style="margin-top:12px;">Customer / SKU / Inbound quantity / Requested VLG / Policy outcome</div></div>
+        <div class="card" style="margin:0 0 16px 0;"><strong>Ranked location candidates</strong><div style="margin-top:12px; border:1px solid #93c5fd; background:#eff6ff; border-radius:12px; padding:12px;"><strong>A-01-06-2</strong> <span class="badge">Top recommendation</span> <span class="badge">Public</span><br><span style="color:#475569;">PUBLIC-PICK-A · Score 98 · No customer-specific VLG required · Public VLG available</span></div></div>
+        <div style="display:grid; grid-template-columns:1fr 320px; gap:16px;">
+          <div class="card" style="margin:0;"><strong>Score explanation</strong><div style="margin-top:12px; color:#475569;">1. Customer assignment check → 2. Matrix filtering → 3. Public fallback → 4. Explainability payload</div></div>
+          <div class="card" style="margin:0;"><strong>Developer note</strong><div style="margin-top:12px; color:#475569;">The real implementation should expose customer and VLG ownership in the same ranked recommendation payload.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h3>4.2 页面：Replenishment Trigger</h3>
+  <div class="page-mock">
+    <div class="mock-header"><span>🔄 Replenishment Trigger</span><span><span class="btn-ghost">View exceptions</span><button class="btn-primary">🔍 Scan triggers</button></span></div>
+    <div style="display:grid; grid-template-columns:320px minmax(0,1fr); gap:16px;">
+      <div>
+        <div class="card" style="margin:0 0 16px 0;"><strong>Trigger controls</strong><div style="margin-top:12px; color:#475569;">Auto-create tasks ON<br>Pick-face threshold 30%<br>current qty &lt; max(safety stock, reorder point)</div></div>
+        <div class="card" style="margin:0;"><strong>Operational cues</strong><div style="margin-top:12px; color:#475569;">3 customer pick faces below target<br>Public VLG fallback required for Hydra wave grouping<br>1 customer-secure reserve release pending</div></div>
+      </div>
+      <div>
+        <div class="card" style="margin:0 0 16px 0;"><strong>Triggered replenishment work</strong><table style="width:100%; margin-top:12px; font-size:0.9rem;"><tr><th>Customer / Task</th><th>Pick face</th><th>Source</th><th>Current qty</th><th>Trigger logic</th><th>Status</th></tr><tr><td>RPL-001<br><span style="color:#64748b; font-size:0.82rem;">Hydra Retail · SKU-2381</span></td><td>HYDRA-PICK-A / PF-A-01</td><td>PUBLIC-BULK-01 / A-Reserve-04</td><td>18</td><td>max(24, 30)</td><td>in progress</td></tr></table></div>
+        <div style="display:grid; grid-template-columns:1fr 320px; gap:16px;">
+          <div class="card" style="margin:0;"><strong>Suggested source-to-target logic</strong><div style="margin-top:12px; color:#475569;">1. Evaluate customer pick-face risk → 2. Suggest VLG-compatible source → 3. Group by wave / aisle</div></div>
+          <div class="card" style="margin:0;"><strong>Developer note</strong><div style="margin-top:12px; color:#475569;">Later back this page with real customer-owned inventory and VLG visibility rules.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="code-block">
+POST /api/slotting/suggest-putaway<br/>
+{ "sku_id": "SKU-2381", "quantity": 20, "warehouse_zone": "BULK", "inbound_dock": "D02" }<br/><br/>
+内部处理流程：<br/>
+1. 获取 SKU 的 W_item（优先人工覆盖值）并保留 customer ownership。<br/>
+2. 获取空闲库位及其 W_loc，并标记 customer-assigned VLG 与 public VLG。<br/>
+3. 若存在 fixed assignment，直接返回指定 customer lane。<br/>
+4. 按 Matching Policy 过滤并排序，显式保留 explainability reasons。<br/>
+5. 返回 Top N ranked candidates，供 Putaway Recommendation UI 展示。<br/><br/>
+补货触发条件：current qty &lt; max(SafetyStock, ReorderPoint)，并优先推荐 customer-assigned source，必要时回退到 public VLG。
+  </div>
+
+  <!-- 5 Dashboard -->
+  <h2>5. Dashboard：闭环监控与任务执行</h2>
+  <div class="page-mock">
+    <div class="mock-header"><span>📊 Slotting Dashboard · Combined Phase 3 mock</span><span><span class="btn-ghost">Current site · Joliet FC</span><button class="btn-primary">🔄 Refresh dashboard</button></span></div>
+    <div class="kpi-row">
+      <div class="kpi-item">🏆 Health 82</div>
+      <div class="kpi-item">📊 Customer misplace rate 8.3%</div>
+      <div class="kpi-item">💰 Monthly savings $2.3k</div>
+      <div class="kpi-item">📍 Site label Joliet FC · 30d</div>
+    </div>
+    <div style="display:grid; grid-template-columns:1.05fr 0.95fr; gap:16px; margin-top:20px; align-items:start;">
+      <div>
+        <div class="card" style="margin:0 0 16px 0;"><strong>Health drivers</strong><div style="margin-top:12px; color:#475569;">Customer hot zone fit / 1 - Misplace rate / Path efficiency / Replenishment efficiency</div></div>
+        <div class="card" style="margin:0 0 16px 0;"><strong>Heat map</strong><div style="margin-top:12px; color:#475569;">8 × 12 heat grid + selected location side panel + Suggest clear-out action</div></div>
+        <div class="card" style="margin:0;"><strong>Reslotting workbench</strong><div style="margin-top:12px; color:#475569;">Selectable recommendation cards with current → target move path, priority badge and approve selected action.</div></div>
+      </div>
+      <div class="card" style="margin:0;">
+        <strong>Relocation task board</strong>
+        <div style="margin-top:12px; color:#475569;">Pending / In Progress / Completed / Exception 四列任务泳道，支持 Start / Complete / Exception / Re-queue 等状态变更。</div>
+      </div>
+    </div>
+  </div>
+  <table class="table-desc">
+    <tr><th>模块</th><th>组件</th><th>功能与交互描述</th></tr>
+    <tr><td>顶部摘要</td><td>Health / misplace rate / monthly savings / site label</td><td>Dashboard 首屏即展示健康度和收益摘要，并允许刷新当前站点时间窗。</td></tr>
+    <tr><td>Health drivers</td><td>Driver cards + progress bars</td><td>将健康分拆解为 customer hot zone fit、misplace、path、replenishment 四个驱动项，便于运营人员理解分数来源。</td></tr>
+    <tr><td>Heat map</td><td>可点击热区网格 + selected location detail</td><td>提供仓内热力观察入口，并保留 customer 与 VLG 信息而非仅展示热值。</td></tr>
+    <tr><td>Reslotting workbench</td><td>Recommendation cards + batch approve</td><td>把“错位建议”改造成更像任务工作台的卡片式审批区。</td></tr>
+    <tr><td>Relocation task board</td><td>四列任务泳道</td><td>把 relocation 任务整合进同一 Dashboard 页面，而不是单独分散页面。</td></tr>
+  </table>
+  <div class="formula-box">
+    <div>$$ \text{HealthScore} = 0.3 \cdot \text{HotZoneScore} + 0.3 \cdot (1-\text{MisplaceRate}) + 0.2 \cdot (1-\text{PathRedundancy}) + 0.2 \cdot \text{ReplenishEfficiency} $$</div>
+    <div class="explain">
+      <strong>📐 核心指标定义：</strong><br/>
+      • 错位率：高价值 SKU 位于不适配 location / VLG 组合的比例。<br/>
+      • 路径冗余度：当前模拟拣货路径长度 / 理想最短路径长度 - 1。<br/>
+      • 移动优先级：由 location gain、日均拣货量与 move cost 共同决定。<br/>
+    </div>
+  </div>
+
+  <!-- 流程图 -->
+  <h2>6. 核心流程图</h2>
+  <div class="mermaid">
+flowchart TD
+    subgraph Configuration [Configuration]
+        A[Item Heat / Location Value / Matching Policy] --> B[Run now 或 Schedule]
+        B --> C[生成版本结果]
+    end
+    subgraph Computation [Computation]
+        C --> D[History & Impact]
+        D --> E{Compare / Review / Apply}
+        E -->|Apply| F[Promote version]
+        E -->|Rollback| G[Restore prior version]
+    end
+    subgraph Execution [Execution]
+        F --> H[Putaway Recommendation]
+        F --> I[Replenishment Trigger]
+    end
+    subgraph Dashboard [Dashboard]
+        H --> J[Slotting Dashboard]
+        I --> J
+        J --> K[Reslotting workbench]
+        K --> L[Relocation task board]
+    end
+  </div>
+
+  <h2>7. 实施路线与验收标准</h2>
+  <table class="table-desc">
+    <tr><th>阶段</th><th>上线内容</th><th>周期</th><th>验收标准</th></tr>
+    <tr><td>Configuration</td><td>Item Heat、Location Value、Matching Policy 三个配置页与人工覆盖、Schedule、Run now</td><td>8-10周</td><td>配置页可独立完成参数设置、人工覆盖、手动运行与定时管理；customer/VLG 上下文在 UI 中可见。</td></tr>
+    <tr><td>Computation</td><td>History &amp; Impact 统一复核页</td><td>3-4周</td><td>支持版本浏览、对比、导出、Apply to production、rollback preview。</td></tr>
+    <tr><td>Execution</td><td>Putaway Recommendation、Replenishment Trigger</td><td>4-6周</td><td>执行页可清晰解释 customer-assigned VLG、public fallback、trigger logic 与 ranked candidates。</td></tr>
+    <tr><td>Dashboard</td><td>Slotting Dashboard 合并健康看板、热力图、重整工作台、任务板</td><td>5-7周</td><td>在一页内完成健康监控、建议审批与 relocation 任务流转。</td></tr>
+  </table>
+
+  <hr />
+  <div style="display:flex; justify-content:space-between; color:#64748b;">
+    <span>📄 智能货位优化系统 · 完整设计方案</span>
+    <span>✅ 人工干预闭环 · 匹配策略可视 · 北美WMS就绪</span>
+  </div>
+</div>
+<script>
+  window.addEventListener('load', function() {
+    renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});
+  });
+</script>
+</body>
+</html>
